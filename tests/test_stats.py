@@ -91,3 +91,20 @@ class Stats(unittest.TestCase):
         )
         client.repositories.assert_called_once()
         client.languages.assert_called_once()
+
+    @patch("github_stats.fetch")
+    def test_token_transport(self, fetch):
+        client = GitHubStats("trainer", "test")
+        fetch.return_value.json.return_value = {"data": {"viewer": {"login": "trainer"}}}
+        self.assertEqual(client.query("login"), {"login": "trainer"})
+        fetch.assert_called_once_with(
+            "https://api.github.com/graphql",
+            headers={"Authorization": "Bearer test"},
+            json={"query": "query { viewer { login } }"},
+        )
+        fetch.return_value.json.side_effect = [[{}] * 100, [{}]]
+        self.assertEqual(len(client.repositories()), 101)
+        self.assertEqual(fetch.call_args.kwargs["params"]["page"], 2)
+        fetch.side_effect = OSError("missing language data")
+        with self.assertRaises(OSError):
+            client.languages({"full_name": "trainer/repo"})

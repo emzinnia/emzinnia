@@ -2,6 +2,7 @@
 
 import argparse
 import json
+from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from dotenv import load_dotenv
@@ -17,8 +18,6 @@ def build(c, s, directory, offline=False):
     sprites = PokemonFetcher().get_team_sprites(c["pokemon_team"], offline)
     directory.mkdir(exist_ok=True, parents=True)
     with TemporaryDirectory(dir=directory) as tmp:
-        from pathlib import Path
-
         stage = Path(tmp)
         for light, name in [(False, "stats"), (True, "stats-light")]:
             card = render(c, s, sprites, light)
@@ -34,6 +33,7 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--preview", action="store_true", help="Render offline to output/preview")
     mode.add_argument("--cache", action="store_true", help="Reuse the last matching live snapshot")
+    mode.add_argument("--gh", action="store_true", help="Use the signed-in GitHub CLI")
     parser.add_argument("--config", default=ROOT / "config.yaml")
     args = parser.parse_args()
     c = load_config(args.config)
@@ -50,7 +50,7 @@ def main():
         s = saved["stats"]
     else:
         load_dotenv(ROOT / ".env")
-        s = GitHubStats(key[0]).get_all_stats(key[1])
+        s = GitHubStats(key[0], cli=args.gh).get_all_stats(key[1])
     build(c, s, out, args.preview)
     if not args.preview and not args.cache:
         cache.write_text(json.dumps({"key": key, "stats": s}))

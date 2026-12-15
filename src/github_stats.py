@@ -1,9 +1,13 @@
 """GitHub statistics for the authenticated account."""
 
+import json
 import os
+import subprocess
+import time
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
+from urllib.parse import urlencode
 
 from network import fetch
 
@@ -27,19 +31,38 @@ def activity(days, today):
 
 
 class GitHubStats:
-    def __init__(self, username, token=None):
+    def __init__(self, username, token=None, *, cli=False):
         self.username = username
         token = token or os.getenv("GITHUB_ACCESS_TOKEN")
-        if not token:
+        self.cli = cli
+        if not cli and not token:
             raise ValueError("Set GITHUB_ACCESS_TOKEN")
         self.headers = {"Authorization": f"Bearer {token}"}
 
+    def read(self, endpoint, *, params=None, query=None):
+        if not self.cli:
+            options = {"json": {"query": query}} if query else {"params": params}
+            return fetch(API + endpoint, headers=self.headers, **options).json()
+        command = ["gh", "api", endpoint + ("?" + urlencode(params) if params else "")]
+        if query:
+            command.extend(["-f", "query=" + query])
+        for attempt in range(4):
+            try:
+                result = subprocess.run(command, capture_output=True, timeout=35)
+            except subprocess.TimeoutExpired:
+                if attempt == 3:
+                    raise
+            else:
+                if result.returncode == 0:
+                    return json.loads(result.stdout)
+                if attempt == 3 or not any(
+                    code in result.stderr for code in (b"HTTP 5", b"HTTP 429", b"timeout")
+                ):
+                    raise ValueError(result.stderr.decode()[:200])
+            time.sleep(2**attempt)
+
     def query(self, fields):
-        result = fetch(
-            API + "/graphql",
-            headers=self.headers,
-            json={"query": "query { viewer { " + fields + " } }"},
-        ).json()
+        result = self.read("/graphql", query="query { viewer { " + fields + " } }")
         if result.get("errors"):
             raise ValueError(result["errors"][0]["message"])
         return result["data"]["viewer"]
@@ -48,20 +71,17 @@ class GitHubStats:
         repos = []
         page = 1
         while True:
-            batch = fetch(
-                API + "/user/repos",
-                headers=self.headers,
+            batch = self.read(
+                "/user/repos",
                 params={"type": "owner", "page": page, "per_page": 100},
-            ).json()
+            )
             repos.extend(batch)
             if len(batch) < 100:
                 return repos
             page += 1
 
     def languages(self, repo):
-        return fetch(
-            API + "/repos/" + repo["full_name"] + "/languages", headers=self.headers
-        ).json()
+        return self.read("/repos/" + repo["full_name"] + "/languages")
 
     def get_all_stats(self, excluded_languages=()):
         now = datetime.now(UTC).replace(microsecond=0)
@@ -91,12 +111,13 @@ class GitHubStats:
                 f'contributionsCollection(from:"{y}-01-01T00:00:00Z",to:"{end}")'
                 "{ contributionCalendar { weeks { contributionDays { date contributionCount } } } }"
             )
+            previous = len(days)
             for week in data["contributionsCollection"]["contributionCalendar"]["weeks"]:
                 for day in week["contributionDays"]:
                     if day["date"].startswith(str(y)) and day["date"] <= str(today):
                         days[day["date"]] = day["contributionCount"]
-        if not days:
-            raise ValueError("Missing contribution history")
+            if previous == len(days):
+                raise ValueError(f"Missing contribution history for {y}")
         favorites = Counter()
         for item in viewer["recent"]["commitContributionsByRepository"]:
             lang = item["repository"]["primaryLanguage"]
