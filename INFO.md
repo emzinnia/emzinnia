@@ -42,7 +42,9 @@ The supplied party comes from the original profile card. Choose one to six lower
 
 The card trims transparent padding and draws each Pokémon at 2× when it fits, then tries its native size. Sprites taller than 144 pixels or too wide for the party shrink to fit. The foil moves behind the team so each Pokémon keeps its original colors.
 
-The Modern dark palette uses six-digit hex colors in `theme`. Light mode uses a separate high-contrast palette. Set `season` to spring, summer, autumn, winter, none or auto. Auto follows northern hemisphere meteorological seasons using the snapshot month. Set `hologram.enabled` to false to turn off foil. Language bars scale to the leader by default. Turn off `languages.scale_bars` for a fixed 100% scale.
+The party stands on a mountain trail by day in light mode and under a crescent moon in dark mode. Set `season` to `spring` for blossoms, `summer` for fireflies, `autumn` for falling leaves or `winter` for snow. The default `auto` follows northern hemisphere meteorological seasons using the snapshot month. Use `none` for a plain field. Set `hologram.enabled` to false to turn off the foil independently.
+
+The Modern dark palette uses six-digit hex colors in `theme`. Light mode uses a separate high-contrast palette. Language bars scale to the leader by default. Turn off `languages.scale_bars` for a fixed 100% scale.
 
 ## How scoring works
 

@@ -2,7 +2,7 @@ from math import sin, tau
 
 from PIL import Image
 
-from .effects import backdrop, shimmer
+from .effects import backdrop
 
 GROUND = 152
 MAX_LIFT = 8
@@ -42,14 +42,14 @@ def party_layout(sprites, width):
 
 def team(a, sprites, phase=None, *, origin=None, width=1072, height=184, radius=36):
     x, y = origin or (a.right, 36)
-    a.box(x, y, width, height, radius, a.theme["team_box"])
-    backdrop(a, x, y, width)
-    shimmer(a, phase, x, y, width, height, radius)
+    shade = backdrop(a, x, y, width, height, radius, phase)
     for i, (im, offset) in enumerate(party_layout(sprites, width)):
-        cx = x + offset + im.width // 2
+        cx = snap(x + offset + im.width // 2)
         hop = 0 if phase is None else max(0, sin(tau * (phase - i / len(sprites))))
         lift = snap(MAX_LIFT * hop**2)
-        shadow = SHADOW_WIDTH // 2 - 1 - lift
-        a.d.ellipse((cx - shadow, y + GROUND - 7, cx + shadow, y + GROUND + 5), a.track)
+        shadow = SHADOW_WIDTH // 2 - lift
+        for row, inset in enumerate((22, 10, 4, 0, 4, 10, 22)):
+            half = shadow - inset
+            a.box(cx - half, y + GROUND - 8 + row * 2, half * 2, 2, 0, shade)
         top = min(GROUND - im.height, 112 - snap(im.height / 2))
         a.im.paste(im, (x + offset, y + top - lift), im)

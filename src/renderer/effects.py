@@ -1,10 +1,11 @@
 """Seasonal party backdrop and moving foil, below the text layer."""
 
 from functools import lru_cache
-from math import cos, sin, tau
+from math import sin, tau
 
-from PIL import Image, ImageChops, ImageDraw
+from PIL import Image, ImageDraw
 
+from .landscape import SCALE, landscape
 from .layout import blend
 from .typography import ASSETS
 
@@ -14,49 +15,78 @@ def foil():
     return Image.open(ASSETS / "hologram.png").convert("RGB").resize((1072, 184))
 
 
-def backdrop(a, left, top, width):
+def shimmer(scene, phase, opacity):
+    """Sweep stepped bands of foil across the landscape on its own pixel grid."""
+    width, height = scene.size
+    offset = round((0.33 if phase is None else phase) * (width + height + 50)) - 50
+    d = ImageDraw.Draw(scene, "RGBA")
+    for start, end, color in [
+        (0, 3, (148, 245, 255)),
+        (8, 17, (174, 228, 255)),
+        (18, 23, (255, 215, 252)),
+        (24, 34, (255, 249, 200)),
+        (43, 44, (255, 255, 255)),
+    ]:
+        x = offset + start
+        w = end - start
+        d.polygon(
+            [(x, 0), (x + w, 0), (x + w - height, height), (x - height, height)],
+            color + (round(opacity * 160),),
+        )
+
+
+def weather(field, season, phase):
+    """A few drifting flakes, petals, fireflies or leaves on a two-second loop."""
+    color = {
+        "winter": (236, 252, 255),
+        "spring": (255, 195, 227),
+        "summer": (255, 243, 131),
+        "autumn": (255, 174, 73),
+    }[season]
+    d = ImageDraw.Draw(field, "RGBA")
+    for i in range(19):
+        t = ((phase or 0) + i * 7 / 19) % 1
+        x = round((i + 0.5) * field.width / 19 + 4 * sin(tau * t))
+        y = 2 + (i * i * 7 + 11 * i) % 41 + round(20 * t)
+        # Fade before each particle wraps back to the start of its path.
+        tint = color + (round(200 * min(1, t * 5, (1 - t) * 5)),)
+        if season == "summer":
+            y = 35 + i * 19 % 28 + round(2 * sin(tau * t))
+        if season in ("spring", "autumn"):
+            tilt = round(sin(tau * t))
+            d.line((x - 1, y + tilt, x + 1, y - tilt), tint, 2)
+        elif i % 3 == 0:
+            d.line((x, y - 1, x, y + 1), tint)
+            d.line((x - 1, y, x + 1, y), tint)
+        else:
+            d.point((x, y), tint)
+
+
+def backdrop(a, x, y, width, height, radius, phase):
     season = a.c.get("season", "auto")
     if season == "auto":
         month = int(a.s["generated_at"][5:7])
         season = ("winter", "spring", "summer", "autumn")[month % 12 // 3]
-    if season == "none":
-        return
-    tint = {"winter": "#97dcff", "spring": "#ff94bd", "summer": "#ffca54", "autumn": "#ff8844"}[
-        season
-    ]
-    color = blend(a.theme["team_box"], tint, 0.32)
-    for j in range(26):
-        x = left + 30 + round(j * 40 * width / 1072)
-        y = top + 25 + j * 47 % 132
-        r = 4 + j % 6
-        if season == "winter":
-            for i in range(3):
-                dx, dy = cos(i * tau / 6) * r, sin(i * tau / 6) * r
-                a.d.line((x - dx, y - dy, x + dx, y + dy), color, 2)
-        elif season == "autumn":
-            a.d.polygon([(x - r, y + r), (x - r, y - 2), (x + r, y - r), (x + r, y + 2)], color)
-        elif season == "spring":
-            for i in range(5):
-                u, v = x + cos(i * tau / 5) * r * 0.6, y + sin(i * tau / 5) * r * 0.6
-                a.d.ellipse((u - 3, v - 3, u + 3, v + 3), color)
-        else:
-            a.d.ellipse((x - r, y - r, x + r, y + r), outline=color, width=3)
-
-
-def shimmer(a, phase, x, y, width, height, radius):
+    size = width // SCALE, height // SCALE
+    color = a.theme["team_box"]
+    field = Image.new("RGB", size, color)
+    shadow = a.track
+    if season != "none":
+        scene, ground = landscape(size, season, a.light)
+        field = Image.blend(scene, field, 0.12)
+        shadow = blend(ground, "#102047", 0.38 if a.light else 0.55)
+        weather(field, season, phase)
     options = a.c.get("hologram", {})
-    if not options.get("enabled", True):
-        return
-    opacity = options.get("opacity", 0.15)
-    mask = Image.new("L", (width, height))
-    d = ImageDraw.Draw(mask)
-    offset = 0 if phase is None else round(phase * (width + 268))
-    for i in range(width):
-        alpha = opacity * (0.28 + 0.72 * max(0, 1 - abs(i - offset + 134) / 134))
-        d.line((i, 0, i, height), round(alpha * 255))
-    clip = Image.new("L", mask.size)
-    ImageDraw.Draw(clip).rounded_rectangle((0, 0, width - 1, height - 1), radius, 255)
-    a.im.paste(foil().crop((0, 0, width, height)), (x, y), ImageChops.multiply(clip, mask))
+    if options.get("enabled", True):
+        shimmer(field, phase, options.get("opacity", 0.15))
+    clip = Image.new("L", size)
+    ImageDraw.Draw(clip).rounded_rectangle((0, 0, size[0] - 1, size[1] - 1), radius // SCALE, 255)
+    a.im.paste(
+        field.resize((width, height), Image.Resampling.NEAREST),
+        (x, y),
+        clip.resize((width, height), Image.Resampling.NEAREST),
+    )
+    return shadow
 
 
 def profile_foil(a, position, mask):
