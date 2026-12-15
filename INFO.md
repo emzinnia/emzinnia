@@ -22,7 +22,9 @@ The preview uses a fixed snapshot from `fixtures/stats.json`, including the lang
 
 ## Customize
 
-The supplied party comes from the original profile card. Choose one to six lowercase PokeAPI slugs. Use `{name: poochyena, shiny: true}` for a shiny variant. Live builds fetch additional sprites into `.sprites/`. You can also supply transparent PNGs in `fixtures/team/` named after the slug with an optional `-shiny` suffix. Replace `src/assets/profile.png` to change the portrait.
+Set `profile_style: trainer` in `config.yaml` to show the [full-body trainer sprite](src/assets/trainer.png). Use a transparent PNG facing right. The reverse layout automatically flips it toward the team. Set `profile_style: portrait` or omit the setting to use the [original portrait](src/assets/profile.png).
+
+The supplied party comes from the original profile card. Choose one to six lowercase PokeAPI slugs. Use `{name: poochyena, shiny: true}` for a shiny variant. Live builds fetch additional sprites into `.sprites/`. You can also supply transparent PNGs in `fixtures/team/` named after the slug with an optional `-shiny` suffix.
 
 The dark palette uses six-digit hex colors in `theme`. Light mode uses a separate high-contrast palette. Set `season` to spring, summer, autumn, winter, none or auto. Auto follows northern hemisphere meteorological seasons using the snapshot month. Set `hologram.enabled` to false to turn off foil. Language bars scale to the leader by default. Turn off `languages.scale_bars` for a fixed 100% scale.
 

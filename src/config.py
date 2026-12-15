@@ -46,6 +46,8 @@ def validate(c):
         raise ValueError("Opacity must be 0–1")
     if c.get("layout", "league") not in ("league", "reverse"):
         raise ValueError("Invalid layout")
+    if c.get("profile_style", "portrait") not in ("portrait", "trainer"):
+        raise ValueError("Choose trainer or portrait for profile_style")
     if c.get("season", "auto") not in ("auto", "spring", "summer", "autumn", "winter", "none"):
         raise ValueError("Invalid season")
     return c

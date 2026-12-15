@@ -34,6 +34,39 @@ class Card(unittest.TestCase):
             self.assertIn("LV. 01" if career == 999 else "LV. 02", values)
             self.assertIn(f"{1000 - career % 1000:,} XP to next level", values)
 
+    def test_trainer_foil_follows_silhouette(self):
+        from PIL import ImageChops
+
+        from renderer.profile import trainer_sprite
+
+        config = self.c | {"profile_style": "trainer"}
+        plain = render(config | {"hologram": {"enabled": False}}, self.s, self.team)
+        foil = render(
+            config | {"hologram": {"apply_to_profile": True, "opacity": 1}}, self.s, self.team
+        )
+        sprite = trainer_sprite()
+        x = plain.left + 210 - sprite.width // 2
+        y = 414 - sprite.height
+        delta = ImageChops.difference(plain.im, foil.im).crop((0, 0, plain.right, 900))
+        self.assertIsNotNone(delta.getbbox())
+        delta.paste(
+            "black",
+            (x, y, x + sprite.width, 414),
+            sprite.getchannel("A").point(lambda p: 255 if p else 0),
+        )
+        self.assertIsNone(delta.getbbox())
+
+    def test_legacy_profile(self):
+        from PIL import ImageChops
+
+        config = self.c.copy()
+        config.pop("profile_style", None)
+        legacy = render(config, self.s, self.team)
+        portrait = render(config | {"profile_style": "portrait"}, self.s, self.team)
+        trainer = render(config | {"profile_style": "trainer"}, self.s, self.team)
+        self.assertIsNone(ImageChops.difference(legacy.im, portrait.im).getbbox())
+        self.assertIsNotNone(ImageChops.difference(legacy.im, trainer.im).getbbox())
+
     def test_exports(self):
         from xml.etree import ElementTree
 

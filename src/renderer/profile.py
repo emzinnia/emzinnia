@@ -1,6 +1,46 @@
+from functools import lru_cache
+
 from PIL import Image, ImageDraw, ImageOps
 
+from .effects import profile_foil
+from .layout import blend
 from .typography import ASSETS, font
+
+
+@lru_cache(maxsize=1)
+def trainer_sprite():
+    with Image.open(ASSETS / "trainer.png") as source:
+        sprite = source.convert("RGBA")
+    # Ignore near-invisible edge noise when centering the full silhouette.
+    bounds = sprite.getchannel("A").point(lambda p: p if p >= 8 else 0).getbbox()
+    return ImageOps.contain(sprite.crop(bounds), (172, 252), Image.Resampling.BOX)
+
+
+def trainer_backdrop(a, x):
+    background = a.theme["background"]
+    tint = blend(background, a.accent, 0.115 if a.light else 0.17)
+    a.d.ellipse((x - 108, 181, x + 108, 397), fill=tint)
+    a.d.line((x - 108, 289, x + 108, 289), background, 10)
+    a.d.ellipse((x - 53, 236, x + 53, 342), fill=tint, outline=background, width=10)
+    a.d.ellipse((x - 77, 401, x + 77, 421), a.track)
+
+
+def draw_profile_art(a, x):
+    if a.c.get("profile_style") == "trainer":
+        art = trainer_sprite()
+        if a.c.get("layout") == "reverse":
+            art = ImageOps.mirror(art)
+        position = (x - art.width // 2, 414 - art.height)
+        mask = art.getchannel("A")
+        trainer_backdrop(a, x)
+    else:
+        art = ImageOps.fit(Image.open(ASSETS / "profile.png").convert("RGB"), (228, 228))
+        mask = Image.new("L", art.size)
+        ImageDraw.Draw(mask).rounded_rectangle((0, 0, 227, 227), 56, 255)
+        a.box(x - 118, 174, 236, 236, 60, a.accent)
+        position = (x - 114, 178)
+    a.im.paste(art, position, mask)
+    profile_foil(a, position, mask)
 
 
 def profile(a):
@@ -19,11 +59,7 @@ def profile(a):
     for i, ch in enumerate(name):
         a.text(pos, 146, ch, size, colors[i % 7], True)
         pos += font(size, True).getlength(ch)
-    portrait = ImageOps.fit(Image.open(ASSETS / "profile.png").convert("RGB"), (228, 228))
-    mask = Image.new("L", portrait.size)
-    ImageDraw.Draw(mask).rounded_rectangle((0, 0, 227, 227), 56, 255)
-    a.box(x - 118, 174, 236, 236, 60, a.accent)
-    a.im.paste(portrait, (x - 114, 178), mask)
+    draw_profile_art(a, x)
     a.box(x - 210, 452, 420, 288, 32, a.panel)
     a.d.polygon([(x - 22, 454), (x, 430), (x + 22, 454)], a.panel)
     for size in range(29, 15, -1):

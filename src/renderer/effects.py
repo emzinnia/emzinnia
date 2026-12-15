@@ -57,7 +57,11 @@ def shimmer(a, phase):
     clip = Image.new("L", mask.size)
     ImageDraw.Draw(clip).rounded_rectangle((0, 0, 1071, 183), 36, 255)
     a.im.paste(foil(), (a.right, 36), ImageChops.multiply(clip, mask))
-    if options.get("apply_to_profile", False):
-        mask = Image.new("L", (228, 228))
-        ImageDraw.Draw(mask).rounded_rectangle((0, 0, 227, 227), 56, round(opacity * 120))
-        a.im.paste(foil().resize(mask.size), (a.left + 96, 178), mask)
+
+
+def profile_foil(a, position, mask):
+    """Follow the profile silhouette so transparent pixels stay clear."""
+    options = a.c.get("hologram", {})
+    if options.get("enabled", True) and options.get("apply_to_profile", False):
+        strength = options.get("opacity", 0.15) * 120 / 255
+        a.im.paste(foil().resize(mask.size), position, mask.point(lambda p: round(p * strength)))

@@ -10,6 +10,7 @@ class Config(unittest.TestCase):
             {"pokemon_team": ["../bad"]},
             {"hologram": {"opacity": 2}},
             {"layout": "bad"},
+            {"profile_style": "bad"},
             {"languages": {"border": "false"}},
         ]:
             with self.subTest(change), self.assertRaises(ValueError):
