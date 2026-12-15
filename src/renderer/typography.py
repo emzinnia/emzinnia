@@ -15,7 +15,8 @@ def font(size, bold=False, pixel=False):
         if pixel
         else ASSETS / ("SourceSans3-Bold.otf" if bold else "SourceSans3-Regular.otf")
     )
-    return ImageFont.truetype(str(path), size)
+    # Pillow otherwise switches text metrics when the host has optional RAQM support.
+    return ImageFont.truetype(str(path), size, layout_engine=ImageFont.Layout.BASIC)
 
 
 class Line(NamedTuple):
