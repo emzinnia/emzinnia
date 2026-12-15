@@ -11,6 +11,7 @@ class Config(unittest.TestCase):
             {"hologram": {"opacity": 2}},
             {"layout": "bad"},
             {"profile_style": "bad"},
+            {"card_style": "bad"},
             {"languages": {"border": "false"}},
         ]:
             with self.subTest(change), self.assertRaises(ValueError):

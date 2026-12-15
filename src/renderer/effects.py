@@ -43,20 +43,20 @@ def backdrop(a, left, top, width):
             a.d.ellipse((x - r, y - r, x + r, y + r), outline=color, width=3)
 
 
-def shimmer(a, phase, x, y, width, radius):
+def shimmer(a, phase, x, y, width, height, radius):
     options = a.c.get("hologram", {})
     if not options.get("enabled", True):
         return
     opacity = options.get("opacity", 0.15)
-    mask = Image.new("L", (width, 184))
+    mask = Image.new("L", (width, height))
     d = ImageDraw.Draw(mask)
     offset = 0 if phase is None else round(phase * (width + 268))
     for i in range(width):
         alpha = opacity * (0.28 + 0.72 * max(0, 1 - abs(i - offset + 134) / 134))
-        d.line((i, 0, i, 184), round(alpha * 255))
+        d.line((i, 0, i, height), round(alpha * 255))
     clip = Image.new("L", mask.size)
-    ImageDraw.Draw(clip).rounded_rectangle((0, 0, width - 1, 183), radius, 255)
-    a.im.paste(foil().crop((0, 0, width, 184)), (x, y), ImageChops.multiply(clip, mask))
+    ImageDraw.Draw(clip).rounded_rectangle((0, 0, width - 1, height - 1), radius, 255)
+    a.im.paste(foil().crop((0, 0, width, height)), (x, y), ImageChops.multiply(clip, mask))
 
 
 def profile_foil(a, position, mask):

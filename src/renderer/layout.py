@@ -23,10 +23,9 @@ LIGHT = dict(
 
 
 def blend(a, b, t):
-    return tuple(
-        round(x + (y - x) * t)
-        for x, y in zip(ImageColor.getrgb(a), ImageColor.getrgb(b), strict=True)
-    )
+    a = ImageColor.getrgb(a) if isinstance(a, str) else a
+    b = ImageColor.getrgb(b) if isinstance(b, str) else b
+    return tuple(round(x + (y - x) * t) for x, y in zip(a, b, strict=True))
 
 
 class Canvas(Lettering):

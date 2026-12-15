@@ -5,9 +5,9 @@ from PIL import Image
 from .effects import backdrop, shimmer
 
 
-def team(a, sprites, phase=None, *, origin=None, width=1072, radius=36):
+def team(a, sprites, phase=None, *, origin=None, width=1072, height=184, radius=36):
     x, y = origin or (a.right, 36)
-    a.box(x, y, width, 184, radius, a.theme["team_box"])
+    a.box(x, y, width, height, radius, a.theme["team_box"])
     backdrop(a, x, y, width)
     for i, sprite in enumerate(sprites):
         sprite = sprite.crop(sprite.getbbox())
@@ -19,4 +19,4 @@ def team(a, sprites, phase=None, *, origin=None, width=1072, radius=36):
         a.im.paste(
             im, (cx - im.width // 2, y + min(152 - im.height, 112 - im.height // 2) - lift), im
         )
-    shimmer(a, phase, x, y, width, radius)
+    shimmer(a, phase, x, y, width, height, radius)
