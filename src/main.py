@@ -10,6 +10,7 @@ from config import ROOT, load_config
 from github_stats import GitHubStats
 from pokemon import PokemonFetcher
 from renderer import render
+from renderer.export import animation, svg
 
 
 def build(c, s, directory, offline=False):
@@ -22,6 +23,8 @@ def build(c, s, directory, offline=False):
         for light, name in [(False, "stats"), (True, "stats-light")]:
             card = render(c, s, sprites, light)
             card.paint(card.im).save(stage / (name + ".png"))
+            (stage / (name + ".svg")).write_text(svg(card))
+            animation(c, s, sprites, light, stage / (name + "-animated.png"))
         for path in stage.iterdir():
             path.replace(directory / path.name)
 
