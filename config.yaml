@@ -14,7 +14,7 @@ theme:
   background: "#1a1b27"
   text: "#c0caf5"
   accent: "#7aa2f7"
-  secondary: "#565f89"
+  secondary: "#8792bf"
   star_color: "#e0af68"
   commit_color: "#9ece6a"
   pr_color: "#bb9af7"
@@ -33,11 +33,11 @@ excluded_languages:
 languages:
   scale_bars: true
   gradient: false
-  border: true
+  border: false
 
 hologram:
-  enabled: false
-  opacity: 0.8
+  enabled: true
+  opacity: 0.15
   apply_to_profile: true
 
 labels:
@@ -49,3 +49,5 @@ blurb:
   - "when i'm not coding, i'm usually gaming, writing, or hanging out with friends"
   - "check out my most popular repos below"
   - "thanks for stopping by!"
+layout: league
+season: auto
