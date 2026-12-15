@@ -30,18 +30,34 @@ PALETTES = {
 }
 
 
-def sky(scene, d, top, horizon, light):
+def sky(scene, d, top, horizon, light, tall):
     width = scene.width
-    for band in range(12):
-        d.rectangle((0, band * 4, width, band * 4 + 3), blend(top, horizon, band / 11))
-    x, y = round(width * 0.14), 15
+    bands, step = (18, 5) if tall else (12, 4)
+    for band in range(bands):
+        y = band * step
+        d.rectangle((0, y, width, y + step - 1), blend(top, horizon, band / (bands - 1)))
+    x, y = (round(width * 0.118), 25) if tall else (round(width * 0.14), 15)
     if not light:
         rng = Random(17)
-        for _ in range(60):
-            u, v = rng.randrange(3, width - 3), rng.randrange(2, 28)
+        for _ in range(98 if tall else 60):
+            u, v = rng.randrange(3, width - 3), rng.randrange(2, 50 if tall else 28)
             if abs(u - x) > 14:
                 d.point((u, v), rng.choice(["#ffedac", "#abbbe4", "#758ac1"]))
-        for u, v in [(0.045, 8), (0.284, 12), (0.535, 7), (0.79, 10), (0.956, 5)]:
+        stars = (
+            [
+                (0.045, 13),
+                (0.228, 18),
+                (0.312, 31),
+                (0.378, 12),
+                (0.485, 21),
+                (0.65, 11),
+                (0.745, 27),
+                (0.96, 9),
+            ]
+            if tall
+            else [(0.045, 8), (0.284, 12), (0.535, 7), (0.79, 10), (0.956, 5)]
+        )
+        for u, v in stars:
             u = round(width * u)
             d.line((u - 2, v, u + 2, v), "#89b9e6")
             d.line((u, v - 2, u, v + 2), "#89b9e6")
@@ -57,9 +73,16 @@ def sky(scene, d, top, horizon, light):
     if not light:
         mask.ellipse((x - 3, y - 10, x + 10, y + 3), 0)
     scene.paste("#fff8ce", (0, 0, *scene.size), disk)
-    for u, y in [(0.018, 21), (0.26, 20), (0.57, 24), (0.695, 13), (0.89, 19)]:
+    clouds = (
+        [(0.018, 40), (0.212, 29), (0.31, 47), (0.532, 31), (0.68, 43), (0.89, 38)]
+        if tall
+        else [(0.018, 21), (0.26, 20), (0.57, 24), (0.695, 13), (0.89, 19)]
+    )
+    for u, y in clouds:
         x = round(u * width)
-        tint = blend(blend(top, horizon, y / 44), "#fff7ed", 0.83 if light else 0.12)
+        tint = blend(
+            blend(top, horizon, y / ((bands - 1) * step)), "#fff7ed", 0.83 if light else 0.12
+        )
         for x0, x1, h in [(0, 39, 1), (6, 33, 2), (13, 24, 4), (16, 22, 5), (27, 31, 3)]:
             d.rectangle((x + x0, y - h, x + x1, y), tint)
         d.line((x - 6, y + 2, x + 12, y + 2), tint)
@@ -68,9 +91,11 @@ def sky(scene, d, top, horizon, light):
 
 # Preserve the point lists as rows so each mountain face is legible.
 # fmt: off
-def mountains(d, width, horizon, rock, light):
+def mountains(d, width, horizon, rock, light, tall):
+    base, slope, rise = (18, 2.7, 1.46) if tall else (0, 2, 1)
+
     def ridge(points, color):
-        d.polygon([(round(x * width / 247), y * 2) for x, y in points], color)
+        d.polygon([(round(x * width / 247), round(base + y * slope)) for x, y in points], color)
 
     ridge(
         [(0, 13), (9, 16), (17, 10), (30, 19), (49, 13), (64, 20), (86, 10),
@@ -83,7 +108,7 @@ def mountains(d, width, horizon, rock, light):
 
     def peak(x, y):
         def face(points, color):
-            d.polygon([(x + u, y + v) for u, v in points], color)
+            d.polygon([(x + u, y + round(v * rise)) for u, v in points], color)
 
         face([(-67, 44), (-29, 19), (-21, 17), (-10, 7), (-6, 6), (0, 0), (8, 8),
               (14, 10), (24, 19), (33, 21), (65, 44)], rock)
@@ -96,7 +121,9 @@ def mountains(d, width, horizon, rock, light):
         face([(6, 14), (15, 18), (19, 25)], lit)
         face([(-12, 13), (-23, 22), (-19, 17)], snow)
 
-    for u, y in [(0.019, 25), (0.49, 19), (0.424, 9), (0.79, 21)]:
+    peaks = ([(0.019, 52), (0.49, 43), (0.418, 31), (0.696, 49)] if tall else
+             [(0.019, 25), (0.49, 19), (0.424, 9), (0.79, 21)])
+    for u, y in peaks:
         peak(round(width * u), y)
     ridge(
         [(0, 21), (19, 17), (38, 22), (57, 19), (83, 25), (113, 17),
@@ -183,27 +210,43 @@ def meadow(d, size, ground, leaf, accent, season, rng):
 
 
 @lru_cache(maxsize=32)
-def landscape(size, season, light):
-    width, _ = size
+def landscape(size, season, light, extra_sky):
+    width, height = size
     scene = Image.new("RGB", size)
     d = ImageDraw.Draw(scene)
     top, horizon, rock, leaf, ground, accent = PALETTES[season][light]
     rng = Random(17)
-    sky(scene, d, top, horizon, light)
-    mountains(d, width, horizon, rock, light)
+    tall = extra_sky > 0
+    sky(scene, d, top, horizon, light, tall)
+    mountains(d, width, horizon, rock, light, tall)
+    # Keep the trees, cabin and trail on the same native grid below either skyline.
+    foreground = scene.crop((0, extra_sky, width, height))
+    d = ImageDraw.Draw(foreground)
+    heights = (5, 20) if tall else (4, 14)
     for y, color in [(51, blend(rock, leaf, 0.36)), (60, blend(rock, leaf, 0.76))]:
         for x in range(0, width + 7, 4):
-            d.polygon([(x - 6, y + 5), (x, y - rng.randint(4, 14)), (x + 6, y + 5)], color)
+            d.polygon([(x - 6, y + 5), (x, y - rng.randint(*heights)), (x + 6, y + 5)], color)
     winter = season == "winter"
     shade = blend(leaf, "#0d1e42", 0.54)
     tip = blend(leaf, accent if season != "summer" else "#8ae47b", 0.58 if light else 0.42)
-    cabin(d, round(width * 0.685), rock, light, winter)
+    cabin(d, round(width * (0.403 if tall else 0.685)), rock, light, winter)
     tree = pine if winter else broadleaf
-    for u, y in [(0.034, 61), (0.16, 60), (0.28, 62), (0.49, 59), (0.817, 62), (0.959, 61)]:
+    distant = (
+        [(0.034, 61), (0.135, 60), (0.255, 62), (0.508, 59), (0.58, 62), (0.959, 61)]
+        if tall
+        else [(0.034, 61), (0.16, 60), (0.28, 62), (0.49, 59), (0.817, 62), (0.959, 61)]
+    )
+    nearby = (
+        [(0.117, 62), (0.274, 65), (0.742, 60), (0.607, 65)]
+        if tall
+        else [(0.134, 62), (0.307, 65), (0.46, 59), (0.844, 65)]
+    )
+    for u, y in distant:
         tree(d, round(width * u), y, shade, leaf, blend(tip, leaf, 0.4), small=True)
-    for u, y in [(0.134, 62), (0.307, 65), (0.46, 59), (0.844, 65)]:
+    for u, y in nearby:
         tree(d, round(width * u), y, shade, leaf, tip)
-    meadow(d, size, ground, leaf, accent, season, rng)
+    meadow(d, foreground.size, ground, leaf, accent, season, rng)
     for x in (2, width - 3):
         tree(d, x, 69, shade, leaf, tip)
+    scene.paste(foreground, (0, extra_sky))
     return scene, ground

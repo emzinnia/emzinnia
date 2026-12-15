@@ -52,7 +52,21 @@ class HandheldCard(unittest.TestCase):
                 delta = ImageChops.difference(card.im, moving.im)
                 x = 52 if layout == "reverse" else 560
                 self.assertIsNotNone(delta.crop((x + 60, 740, x + 100, 815)).getbbox())
-                self.assertIsNone(delta.crop((0, 0, 1600, 660)).getbbox())
+                delta.paste("black", (x, 588, x + 988, 840))
+                self.assertIsNone(delta.getbbox())
+
+    def test_diancie_at_double_size_even_at_the_top_of_her_hop(self):
+        expected = self.team[-1].resize((220, 218), Image.Resampling.NEAREST)
+        for style, layout, (phase, top) in product(
+            ("sinnoh", "hoenn"), ("league", "reverse"), [(None, 602), (1 / 12, 594)]
+        ):
+            with self.subTest(style=style, layout=layout, phase=phase):
+                card = self.card(style, layout=layout, phase=phase)
+                x = (52 if layout == "reverse" else 560) + 752
+                actual = card.im.crop((x, top, x + 220, top + 218))
+                diff = ImageChops.difference(expected.convert("RGB"), actual)
+                diff.paste("black", mask=ImageChops.invert(expected.getchannel("A")))
+                self.assertIsNone(diff.getbbox())
 
     def test_legacy_cache_and_long_values(self):
         stats = self.stats | {

@@ -3,11 +3,9 @@ from math import sin, tau
 from PIL import Image
 
 from .effects import backdrop
+from .layout import MODERN_PARTY
 
-GROUND = 152
 MAX_LIFT = 8
-MAX_HEIGHT = GROUND - MAX_LIFT
-SHADOW_WIDTH = 96
 
 
 def snap(value):
@@ -15,41 +13,47 @@ def snap(value):
     return 2 * round(value / 2)
 
 
-def fit_sprite(sprite, width):
+def fit_sprite(sprite, width, height):
     """Double whole pixels when they fit. Only shrink oversized custom art."""
     im = sprite.crop(sprite.getbbox())
-    if im.width * 2 <= width and im.height * 2 <= MAX_HEIGHT:
+    if im.width * 2 <= width and im.height * 2 <= height:
         return im.resize((im.width * 2, im.height * 2), Image.Resampling.NEAREST)
-    im.thumbnail((width, MAX_HEIGHT), Image.Resampling.NEAREST)
+    im.thumbnail((width, height), Image.Resampling.NEAREST)
     return im
 
 
-def party_layout(sprites, width):
+def shadow_width(im):
+    return 124 if im.height > 200 else 96
+
+
+def party_layout(sprites, panel):
     """Let wide wings use spare space before falling back to equal slots."""
     if not sprites:
         return
-    budget = width - 16 * len(sprites)
-    party = [fit_sprite(s, budget) for s in sprites]
-    if sum(max(SHADOW_WIDTH, im.width) for im in party) > budget:
-        party = [fit_sprite(s, budget // len(sprites)) for s in sprites]
-    slots = [max(SHADOW_WIDTH, im.width) for im in party]
-    gap = (width - sum(slots)) / len(party)
+    budget = panel.width - 16 * len(sprites)
+    height = panel.baseline - MAX_LIFT
+    party = [fit_sprite(s, budget, height) for s in sprites]
+    if sum(max(shadow_width(im), im.width) for im in party) > budget:
+        party = [fit_sprite(s, budget // len(sprites), height) for s in sprites]
+    slots = [max(shadow_width(im), im.width) for im in party]
+    gap = (panel.width - sum(slots)) / len(party)
     left = gap / 2
     for im, slot in zip(party, slots, strict=True):
         yield im, snap(left + (slot - im.width) / 2)
         left += slot + gap
 
 
-def team(a, sprites, phase=None, *, origin=None, width=1072, height=184, radius=36):
+def team(a, sprites, phase=None, *, origin=None, panel=MODERN_PARTY):
     x, y = origin or (a.right, 36)
-    shade = backdrop(a, x, y, width, height, radius, phase)
-    for i, (im, offset) in enumerate(party_layout(sprites, width)):
+    shade = backdrop(a, x, y, panel, phase)
+    baseline = y + panel.baseline
+    for i, (im, offset) in enumerate(party_layout(sprites, panel)):
         cx = snap(x + offset + im.width // 2)
         hop = 0 if phase is None else max(0, sin(tau * (phase - i / len(sprites))))
         lift = snap(MAX_LIFT * hop**2)
-        shadow = SHADOW_WIDTH // 2 - lift
+        shadow = shadow_width(im) // 2 - lift
         for row, inset in enumerate((22, 10, 4, 0, 4, 10, 22)):
             half = shadow - inset
-            a.box(cx - half, y + GROUND - 8 + row * 2, half * 2, 2, 0, shade)
-        top = min(GROUND - im.height, 112 - snap(im.height / 2))
-        a.im.paste(im, (x + offset, y + top - lift), im)
+            a.box(cx - half, baseline - 8 + row * 2, half * 2, 2, 0, shade)
+        top = min(baseline - im.height, baseline - 40 - snap(im.height / 2))
+        a.im.paste(im, (x + offset, top - lift), im)

@@ -32,10 +32,11 @@ def record_color(a):
     return "#924600" if a.light else "#ffda65"
 
 
-def sparkle(a, x, y):
+def sparkle(a, x, y, *, compact=False):
     """Four-point gold spark centered on the record cell."""
-    for row, span in enumerate((1, 1, 3, 7, 3, 1, 1)):
-        a.box(x - span, y - 7 + row * 2, span * 2, 2, 0, record_color(a))
+    spans = (1, 3, 7, 3, 1) if compact else (1, 1, 3, 7, 3, 1, 1)
+    for row, span in enumerate(spans):
+        a.box(x - span, y - len(spans) + row * 2, span * 2, 2, 0, record_color(a))
     a.box(x - 1, y - 1, 2, 2, 0, "#fffbe3")
 
 

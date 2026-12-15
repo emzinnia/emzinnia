@@ -60,7 +60,7 @@ class Card(unittest.TestCase):
                     if style == "modern":
                         center = (card.right + 505 + 13 * 16 + 6, 711 + 18 + 7)
                     else:
-                        center = (552 + 381 + 13 * 14, 539 + 13)
+                        center = (552 + 381 + 13 * 14, 492 + 10)
                     self.assertEqual(card.im.getpixel(center), (255, 251, 227))
 
     def test_trainer_foil_follows_silhouette(self):

@@ -6,7 +6,7 @@ from math import sin, tau
 from PIL import Image, ImageDraw
 
 from .landscape import SCALE, landscape
-from .layout import blend
+from .layout import MODERN_PARTY, blend
 from .typography import ASSETS
 
 
@@ -35,7 +35,7 @@ def shimmer(scene, phase, opacity):
         )
 
 
-def weather(field, season, phase):
+def weather(field, season, phase, extra_sky):
     """A few drifting flakes, petals, fireflies or leaves on a two-second loop."""
     color = {
         "winter": (236, 252, 255),
@@ -44,14 +44,16 @@ def weather(field, season, phase):
         "autumn": (255, 174, 73),
     }[season]
     d = ImageDraw.Draw(field, "RGBA")
-    for i in range(19):
-        t = ((phase or 0) + i * 7 / 19) % 1
-        x = round((i + 0.5) * field.width / 19 + 4 * sin(tau * t))
-        y = 2 + (i * i * 7 + 11 * i) % 41 + round(20 * t)
+    count = 29 if extra_sky else 19
+    offset = 24 if extra_sky else 0
+    for i in range(count):
+        t = ((phase or 0) + i * 7 / count) % 1
+        x = round((i + 0.5) * field.width / count + 4 * sin(tau * t))
+        y = 2 + (i * i * 7 + 11 * i + offset) % (41 + extra_sky) + round(20 * t)
         # Fade before each particle wraps back to the start of its path.
         tint = color + (round(200 * min(1, t * 5, (1 - t) * 5)),)
         if season == "summer":
-            y = 35 + i * 19 % 28 + round(2 * sin(tau * t))
+            y = extra_sky + 35 + i * 19 % 28 + round(2 * sin(tau * t))
         if season in ("spring", "autumn"):
             tilt = round(sin(tau * t))
             d.line((x - 1, y + tilt, x + 1, y - tilt), tint, 2)
@@ -62,7 +64,8 @@ def weather(field, season, phase):
             d.point((x, y), tint)
 
 
-def backdrop(a, x, y, width, height, radius, phase):
+def backdrop(a, x, y, panel, phase):
+    width, height, baseline, radius = panel
     season = a.c.get("season", "auto")
     if season == "auto":
         month = int(a.s["generated_at"][5:7])
@@ -72,10 +75,11 @@ def backdrop(a, x, y, width, height, radius, phase):
     field = Image.new("RGB", size, color)
     shadow = a.track
     if season != "none":
-        scene, ground = landscape(size, season, a.light)
+        extra_sky = (baseline - MODERN_PARTY.baseline) // SCALE
+        scene, ground = landscape(size, season, a.light, extra_sky)
         field = Image.blend(scene, field, 0.12)
         shadow = blend(ground, "#102047", 0.38 if a.light else 0.55)
-        weather(field, season, phase)
+        weather(field, season, phase, extra_sky)
     options = a.c.get("hologram", {})
     if options.get("enabled", True):
         shimmer(field, phase, options.get("opacity", 0.15))

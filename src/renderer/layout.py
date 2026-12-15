@@ -1,3 +1,5 @@
+from typing import NamedTuple
+
 from PIL import Image, ImageColor, ImageDraw
 
 from .typography import Lettering
@@ -20,6 +22,17 @@ LIGHT = dict(
     accent="#3254ab",
     language_bar_border="#233557",
 )
+
+
+class PartyPanel(NamedTuple):
+    width: int
+    height: int
+    baseline: int
+    radius: int
+
+
+MODERN_PARTY = PartyPanel(1072, 184, 152, 36)
+HANDHELD_PARTY = PartyPanel(988, 252, 232, 12)
 
 
 def blend(a, b, t):

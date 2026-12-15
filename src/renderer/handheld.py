@@ -2,7 +2,7 @@
 
 from .insignia import BALL, GEM, STAR, WINGS, emblem, mark
 from .language_colors import GITHUB_LANGUAGE_COLORS
-from .layout import blend
+from .layout import HANDHELD_PARTY, blend
 from .profile import draw_profile_art, wrap_blurb
 from .stats import MILESTONES, best_day, record_color, sparkle
 from .team import team
@@ -133,13 +133,13 @@ class Handheld:
                 a.box(left + 16, 136, 460, 44, 0, self.ribbon)
                 if key == "stats":
                     for i in range(5):
-                        a.box(left + 16, 234 + i * 54, 460, 3, 0, self.line)
+                        a.box(left + 16, 231 + i * 49, 460, 3, 0, self.line)
             else:
-                self.frame(left, 128, 492, 336, self.paper)
+                self.frame(left, 128, 492, 310, self.paper)
                 plate(a, left + 8, 136, 476, 48, self.ribbon)
                 a.box(left + 8, 164, 476, 20, 0, self.ribbon)
                 for row in [1, 3]:
-                    a.box(left + 8, 184 + 54 * row, 476, 54, 0, self.stripe)
+                    a.box(left + 8, 184 + 49 * row, 476, 49, 0, self.stripe)
             a.text(
                 left + 28,
                 173,
@@ -158,7 +158,7 @@ class Handheld:
             ("contributions", "Contributions · 365d", "contribution"),
         ]
         for i, (key, label, tint) in enumerate(fields):
-            y = 211 + 54 * i
+            y = 209 + 49 * i
             color = a.theme.get(tint + "_color", self.accent)
             mark(a, x + 24, y - 13, tint, blend(color, self.edge, 0.4) if a.light else color)
             self.label(x + 66, y + (11 if self.hoenn else 13), label, 286)
@@ -172,7 +172,7 @@ class Handheld:
         if not rows:
             self.label(x + 28, 254, "No matching languages", 410)
         for i, (name, pct) in enumerate(rows):
-            y = 211 + 54 * i
+            y = 209 + 49 * i
             self.label(x + 28, y + (3 if self.hoenn else 5), name, 302)
             a.text(x + 464, y + 5, f"{pct:.1f}%", 48, self.ink, align="r", width=104, pixel=True)
             color = GITHUB_LANGUAGE_COLORS.get(name) or self.accent
@@ -182,26 +182,26 @@ class Handheld:
             if not a.light:
                 color = blend(color, WHITE, 0.19)
             if opts.get("border"):
-                a.box(start - 2, y + 12, span + 4, 12, 0, a.theme["language_bar_border"])
-            a.box(start, y + 14, span, 8, 0, self.line)
+                a.box(start - 2, y + 12, span + 4, 10, 0, a.theme["language_bar_border"])
+            a.box(start, y + 14, span, 6, 0, self.line)
             if pct > 0:
                 w = max(1, w)
-                a.box(start, y + 14, w, 8, 0, color)
+                a.box(start, y + 14, w, 6, 0, color)
                 if opts.get("gradient"):
                     for j in range(w):
-                        a.box(start + j, y + 14, 1, 8, 0, blend(color, self.accent, j / w))
+                        a.box(start + j, y + 14, 1, 6, 0, blend(color, self.accent, j / w))
                 a.box(start, y + 14, w, 2, 0, blend(color, WHITE, 0.35))
 
     def experience(self):
         a = self.a
         x = self.wide
         s = a.s
-        self.frame(x, 480, 1004, 164, self.paper)
+        self.frame(x, 450, 1004, 120, self.paper)
         level, xp = divmod(s["career"], 1000)
-        a.text(x + 28, 534, f"LV. {level + 1:02}", 48, self.number, width=126, pixel=True)
+        a.text(x + 28, 491, f"LV. {level + 1:02}", 48, self.number, width=126, pixel=True)
         a.text(
             x + 330,
-            530,
+            488,
             f"{s['career']:,} career XP",
             32,
             self.ink,
@@ -209,24 +209,24 @@ class Handheld:
             width=178,
             pixel=True,
         )
-        a.box(x + 28, 552, 302, 24, 2, self.edge)
-        a.box(x + 32, 556, 294, 16, 0, self.line)
+        a.box(x + 28, 498, 302, 24, 2, self.edge)
+        a.box(x + 32, 502, 294, 16, 0, self.line)
         length = round(294 * xp / 1000)
         if length:
-            a.box(x + 32, 556, length, 16, 0, "#17b793")
-            a.box(x + 32, 556, length, 6, 0, "#68ffbd")
-        a.text(x + 28, 614, f"{1000 - xp:,} XP to next level", 32, self.secondary, pixel=True)
+            a.box(x + 32, 502, length, 16, 0, "#17b793")
+            a.box(x + 32, 502, length, 6, 0, "#68ffbd")
+        a.text(x + 28, 552, f"{1000 - xp:,} XP to next level", 32, self.secondary, pixel=True)
         for div in (352, 650):
-            a.box(x + div, 502, 3, 120, 0, self.line)
-        a.text(x + 376, 522, "ACTIVITY · 18 WEEKS", 32, self.secondary, pixel=True)
+            a.box(x + div, 464, 3, 92, 0, self.line)
+        a.text(x + 376, 482, "ACTIVITY · 18 WEEKS", 32, self.secondary, pixel=True)
         record = best_day(s)
         for i, n in enumerate(s["history"]):
             col, row = divmod(i, 7)
             if i == record.index:
-                sparkle(a, x + 381 + col * 14, 539 + row * 13)
+                sparkle(a, x + 381 + col * 14, 492 + row * 10, compact=True)
                 continue
             tone = blend(self.paper, self.number, min(1, 0.42 + n * 0.06)) if n else self.line
-            a.box(x + 376 + col * 14, 534 + row * 13, 11, 10, 0, tone)
+            a.box(x + 376 + col * 14, 488 + row * 10, 11, 8, 0, tone)
         for i, (label, value) in enumerate(
             [
                 ("Streak", f"{s['streak']} days"),
@@ -234,7 +234,7 @@ class Handheld:
                 (record.label, record.value),
             ]
         ):
-            y = 526 + i * 45
+            y = 484 + i * 34
             a.text(
                 x + 674,
                 y,
@@ -350,7 +350,8 @@ class Handheld:
         self.languages()
         self.experience()
         self.message()
-        self.frame(self.wide, 660, 1004, 188, self.paper)
+        panel = HANDHELD_PARTY
+        self.frame(self.wide, 580, panel.width + 16, panel.height + 16, self.paper)
         a.theme["team_box"] = self.stripe
         a.track = self.line
-        team(a, sprites, phase, origin=(self.wide + 8, 668), width=988, height=172, radius=12)
+        team(a, sprites, phase, origin=(self.wide + 8, 588), panel=panel)
