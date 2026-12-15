@@ -1,255 +1,130 @@
-"""GitHub API client for fetching user statistics."""
+"""GitHub statistics for the authenticated account."""
 
 import os
-from datetime import datetime, timedelta
-from typing import Any
+from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime, timedelta
 
-import requests
+from network import fetch
+
+API = "https://api.github.com"
+
+
+def percentages(counts, excluded=(), limit=5):
+    ignore = {x.strip().casefold() for x in excluded}
+    kept = Counter({k: v for k, v in counts.items() if v > 0 and k.casefold() not in ignore})
+    total = sum(kept.values())
+    return [(k, round(100 * v / total, 1)) for k, v in kept.most_common(limit)]
+
+
+def activity(days, today):
+    cursor = today if days.get(str(today)) else today - timedelta(days=1)
+    streak = 0
+    while days.get(str(cursor)):
+        streak += 1
+        cursor -= timedelta(days=1)
+    return streak
 
 
 class GitHubStats:
-    """Fetches GitHub statistics for a user."""
-
-    GRAPHQL_URL = "https://api.github.com/graphql"
-    REST_API_URL = "https://api.github.com"
-
-    def __init__(self, username: str, token: str | None = None):
+    def __init__(self, username, token=None):
         self.username = username
-        self.token = token or os.environ.get("GITHUB_ACCESS_TOKEN")
-        if not self.token:
-            raise ValueError(
-                "GitHub access token required. Set GITHUB_ACCESS_TOKEN environment variable."
-            )
-        self.headers = {
-            "Authorization": f"Bearer {self.token}",
-            "Accept": "application/vnd.github.v3+json",
-        }
+        token = token or os.getenv("GITHUB_ACCESS_TOKEN")
+        if not token:
+            raise ValueError("Set GITHUB_ACCESS_TOKEN")
+        self.headers = {"Authorization": f"Bearer {token}"}
 
-    def _fetch_repos(self, include_private: bool = False) -> list[dict[str, Any]]:
-        """
-        Fetch repositories for the user.
+    def query(self, fields):
+        result = fetch(
+            API + "/graphql",
+            headers=self.headers,
+            json={"query": "query { viewer { " + fields + " } }"},
+        ).json()
+        if result.get("errors"):
+            raise ValueError(result["errors"][0]["message"])
+        return result["data"]["viewer"]
 
-        If include_private is True, uses the authenticated `/user/repos` endpoint so
-        private owner repos are included (token must belong to the user and have repo scope).
-        """
-        repos: list[dict[str, Any]] = []
+    def repositories(self):
+        repos = []
         page = 1
-        per_page = 100
-
-        # `/user/repos` includes private repos for the authenticated user when type=owner.
-        base_url = (
-            f"{self.REST_API_URL}/user/repos"
-            if include_private
-            else f"{self.REST_API_URL}/users/{self.username}/repos"
-        )
-
         while True:
-            params = {
-                "per_page": per_page,
-                "page": page,
-                "type": "owner",  # owner scope matches prior behavior
-            }
-
-            response = requests.get(base_url, headers=self.headers, params=params, timeout=30)
-            response.raise_for_status()
-            page_repos = response.json()
-
-            if not page_repos:
-                break
-
-            repos.extend(page_repos)
-
-            if len(page_repos) < per_page:
-                break
-
+            batch = fetch(
+                API + "/user/repos",
+                headers=self.headers,
+                params={"type": "owner", "page": page, "per_page": 100},
+            ).json()
+            repos.extend(batch)
+            if len(batch) < 100:
+                return repos
             page += 1
 
-        return repos
+    def languages(self, repo):
+        return fetch(
+            API + "/repos/" + repo["full_name"] + "/languages", headers=self.headers
+        ).json()
 
-    def get_commits_this_year(self) -> int:
-        """Get the total number of commits over the last 365 days (rolling window)."""
-        now = datetime.now(datetime.timezone.utc)
-        from_date = (now - timedelta(days=365)).strftime("%Y-%m-%dT%H:%M:%SZ")
-        to_date = now.strftime("%Y-%m-%dT%H:%M:%SZ")
-
-        query = """
-        query($username: String!, $from: DateTime!, $to: DateTime!) {
-            user(login: $username) {
-                contributionsCollection(from: $from, to: $to) {
-                    totalCommitContributions
-                    restrictedContributionsCount
-                }
-            }
-        }
-        """
-
-        variables = {
-            "username": self.username,
-            "from": from_date,
-            "to": to_date,
-        }
-
-        response = requests.post(
-            self.GRAPHQL_URL,
-            json={"query": query, "variables": variables},
-            headers=self.headers,
-            timeout=30,
-        )
-        response.raise_for_status()
-        data = response.json()
-
-        if "errors" in data:
-            raise RuntimeError(f"GraphQL error: {data['errors']}")
-
-        contributions = data["data"]["user"]["contributionsCollection"]
-        total = contributions["totalCommitContributions"]
-        restricted = contributions["restrictedContributionsCount"]
-
-        return total + restricted
-
-    def get_total_stars(self) -> int:
-        """Get the total number of stars across all user repositories."""
-        total_stars = 0
-        repos = self._fetch_repos(include_private=True)
-
-        for repo in repos:
-            total_stars += repo.get("stargazers_count", 0)
-
-        return total_stars
-
-    def get_contribution_stats(self) -> dict[str, int]:
-        """Get aggregated contribution stats for the user."""
-        query = """
-        query($username: String!) {
-          user(login: $username) {
-            contributionsCollection {
-              totalCommitContributions
-              restrictedContributionsCount
-              contributionCalendar {
-                totalContributions
-              }
-            }
-            pullRequests {
-              totalCount
-            }
-            issues {
-              totalCount
-            }
-          }
-        }
-        """
-
-        variables = {"username": self.username}
-
-        response = requests.post(
-            self.GRAPHQL_URL,
-            json={"query": query, "variables": variables},
-            headers=self.headers,
-            timeout=30,
-        )
-        response.raise_for_status()
-        data = response.json()
-
-        if "errors" in data:
-            raise RuntimeError(f"GraphQL error: {data['errors']}")
-
-        user = data["data"]["user"]
-        contributions = user["contributionsCollection"]
-
-        total_commits = (
-            contributions.get("totalCommitContributions", 0)
-            + contributions.get("restrictedContributionsCount", 0)
-        )
-
+    def get_all_stats(self, excluded_languages=()):
+        now = datetime.now(UTC).replace(microsecond=0)
+        today = now.date()
+        year = today.year
+        start = today - timedelta(days=364)
+        viewer = self.query(f"""
+          login createdAt pullRequests {{ totalCount }} issues {{ totalCount }}
+          merged: pullRequests(states: MERGED) {{ totalCount }}
+          current: contributionsCollection(from:"{year}-01-01T00:00:00Z",to:"{now.isoformat()}") {{
+            totalCommitContributions
+          }}
+          recent: contributionsCollection(from:"{start}T00:00:00Z",to:"{now.isoformat()}") {{
+            commitContributionsByRepository(maxRepositories:100) {{
+              repository {{ primaryLanguage {{ name }} }}
+              contributions {{ totalCount }}
+            }}
+          }}
+        """)
+        if viewer["login"].casefold() != self.username.casefold():
+            raise ValueError("Token owner differs from github_username")
+        since = int(viewer["createdAt"][:4])
+        days = {}
+        for y in range(since, year + 1):
+            end = now.isoformat() if y == year else f"{y}-12-31T23:59:59Z"
+            data = self.query(
+                f'contributionsCollection(from:"{y}-01-01T00:00:00Z",to:"{end}")'
+                "{ contributionCalendar { weeks { contributionDays { date contributionCount } } } }"
+            )
+            for week in data["contributionsCollection"]["contributionCalendar"]["weeks"]:
+                for day in week["contributionDays"]:
+                    if day["date"].startswith(str(y)) and day["date"] <= str(today):
+                        days[day["date"]] = day["contributionCount"]
+        if not days:
+            raise ValueError("Missing contribution history")
+        favorites = Counter()
+        for item in viewer["recent"]["commitContributionsByRepository"]:
+            lang = item["repository"]["primaryLanguage"]
+            if lang:
+                favorites[lang["name"]] += item["contributions"]["totalCount"]
+        repos = self.repositories()
+        originals = [r for r in repos if not r["fork"]]
+        counts = Counter()
+        with ThreadPoolExecutor(max_workers=6) as workers:
+            for result in workers.map(self.languages, originals):
+                counts.update(result)
+        commits = viewer["current"]["totalCommitContributions"]
         return {
-            "total_commits": total_commits,
-            "total_prs": user.get("pullRequests", {}).get("totalCount", 0),
-            "total_issues": user.get("issues", {}).get("totalCount", 0),
-            "contributions": contributions.get("contributionCalendar", {}).get(
-                "totalContributions", 0
+            "generated_at": now.isoformat(),
+            "since": since,
+            "total_commits": commits,
+            "total_stars": sum(r["stargazers_count"] for r in repos),
+            "total_prs": viewer["pullRequests"]["totalCount"],
+            "merged": viewer["merged"]["totalCount"],
+            "total_issues": viewer["issues"]["totalCount"],
+            "career": sum(days.values()),
+            "contributions": sum(v for d, v in days.items() if d >= str(start)),
+            "streak": activity(days, today),
+            "history": [days.get(str(today - timedelta(days=i)), 0) for i in reversed(range(126))],
+            "favorite": max(favorites, key=favorites.get, default="—"),
+            "projects": sum(
+                not r["archived"] and bool(r["pushed_at"]) and r["pushed_at"][:10] >= str(start)
+                for r in originals
             ),
+            "languages": percentages(counts, excluded_languages),
         }
-
-    def get_language_breakdown(self) -> dict[str, int]:
-        """Get the breakdown of languages used across all repositories."""
-        language_bytes: dict[str, int] = {}
-        # First, get all repositories (including private owner repos)
-        repos = self._fetch_repos(include_private=True)
-
-        # Then, get language breakdown for each repository
-        for repo in repos:
-            if repo.get("fork"):
-                continue  # Skip forked repositories
-
-            repo_name = repo["name"]
-            url = f"{self.REST_API_URL}/repos/{self.username}/{repo_name}/languages"
-
-            response = requests.get(url, headers=self.headers, timeout=30)
-            if response.status_code == 200:
-                repo_languages = response.json()
-                for lang, bytes_count in repo_languages.items():
-                    language_bytes[lang] = language_bytes.get(lang, 0) + bytes_count
-
-        return language_bytes
-
-    @staticmethod
-    def _normalize_language_name(name: str) -> str:
-        """Normalize a language name for case-insensitive comparison."""
-        return (name or "").strip().casefold()
-
-    def get_language_percentages(
-        self, top_n: int = 5, excluded_languages: list[str] | None = None
-    ) -> list[tuple[str, float]]:
-        """Get the top N languages as percentages, optionally excluding some."""
-        language_bytes = self.get_language_breakdown()
-
-        if not language_bytes:
-            return []
-
-        # Remove excluded languages before selecting top N so we still return N items when possible.
-        if excluded_languages:
-            excluded = {
-                self._normalize_language_name(x) for x in excluded_languages if x
-            }
-            if excluded:
-                language_bytes = {
-                    lang: bytes_count
-                    for lang, bytes_count in language_bytes.items()
-                    if self._normalize_language_name(lang) not in excluded
-                }
-
-        if not language_bytes:
-            return []
-
-        total_bytes = sum(language_bytes.values())
-
-        # Sort by bytes and get top N
-        sorted_languages = sorted(
-            language_bytes.items(), key=lambda x: x[1], reverse=True
-        )
-
-        top_languages = sorted_languages[:top_n]
-
-        # Calculate percentages
-        result = []
-        for lang, bytes_count in top_languages:
-            percentage = (bytes_count / total_bytes) * 100
-            result.append((lang, round(percentage, 1)))
-
-        return result
-
-    def get_all_stats(self, excluded_languages: list[str] | None = None) -> dict[str, Any]:
-        """Get all statistics in a single call."""
-        contribution_stats = self.get_contribution_stats()
-
-        # Preserve existing key for backwards compatibility
-        contribution_stats["commits_this_year"] = contribution_stats["total_commits"]
-
-        return {
-            **contribution_stats,
-            "total_stars": self.get_total_stars(),
-            "languages": self.get_language_percentages(excluded_languages=excluded_languages),
-        }
-
-
-
