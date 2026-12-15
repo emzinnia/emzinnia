@@ -2,6 +2,12 @@ from math import cos, pi, sin
 
 from .layout import blend
 
+MILESTONES = (
+    ("total_stars", 50, "stars", "#ecb853"),
+    ("total_commits", 100, "commits", "#69c798"),
+    ("merged", 25, "merged", "#b68ff7"),
+)
+
 
 def stats(a):
     x = a.right + 32
@@ -36,13 +42,7 @@ def progression(a):
     if xp:
         a.box(x + 30, 710, max(2, round(0.43 * xp)), 13, 6, a.accent)
     a.text(x + 30, 756, f"{1000 - xp:,} XP to next level", 24, a.dim)
-    for i, (key, step, label, color) in enumerate(
-        [
-            ("total_stars", 50, "stars", "#ecb853"),
-            ("total_commits", 100, "commits", "#69c798"),
-            ("merged", 25, "merged", "#b68ff7"),
-        ]
-    ):
+    for i, (key, step, label, color) in enumerate(MILESTONES):
         cx = x + 52 + i * 151
         value = s[key] // step * step
         a.d.polygon(

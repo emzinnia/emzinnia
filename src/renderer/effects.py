@@ -14,7 +14,7 @@ def foil():
     return Image.open(ASSETS / "hologram.png").convert("RGB").resize((1072, 184))
 
 
-def backdrop(a, phase):
+def backdrop(a, left, top, width):
     season = a.c.get("season", "auto")
     if season == "auto":
         month = int(a.s["generated_at"][5:7])
@@ -26,8 +26,8 @@ def backdrop(a, phase):
     ]
     color = blend(a.theme["team_box"], tint, 0.32)
     for j in range(26):
-        x = a.right + 30 + j * 40
-        y = 61 + j * 47 % 132
+        x = left + 30 + round(j * 40 * width / 1072)
+        y = top + 25 + j * 47 % 132
         r = 4 + j % 6
         if season == "winter":
             for i in range(3):
@@ -43,20 +43,20 @@ def backdrop(a, phase):
             a.d.ellipse((x - r, y - r, x + r, y + r), outline=color, width=3)
 
 
-def shimmer(a, phase):
+def shimmer(a, phase, x, y, width, radius):
     options = a.c.get("hologram", {})
     if not options.get("enabled", True):
         return
     opacity = options.get("opacity", 0.15)
-    mask = Image.new("L", foil().size)
+    mask = Image.new("L", (width, 184))
     d = ImageDraw.Draw(mask)
-    offset = 0 if phase is None else round(phase * 1340)
-    for i in range(1072):
+    offset = 0 if phase is None else round(phase * (width + 268))
+    for i in range(width):
         alpha = opacity * (0.28 + 0.72 * max(0, 1 - abs(i - offset + 134) / 134))
         d.line((i, 0, i, 184), round(alpha * 255))
     clip = Image.new("L", mask.size)
-    ImageDraw.Draw(clip).rounded_rectangle((0, 0, 1071, 183), 36, 255)
-    a.im.paste(foil(), (a.right, 36), ImageChops.multiply(clip, mask))
+    ImageDraw.Draw(clip).rounded_rectangle((0, 0, width - 1, 183), radius, 255)
+    a.im.paste(foil().crop((0, 0, width, 184)), (x, y), ImageChops.multiply(clip, mask))
 
 
 def profile_foil(a, position, mask):

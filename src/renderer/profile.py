@@ -7,13 +7,13 @@ from .layout import blend
 from .typography import ASSETS, font
 
 
-@lru_cache(maxsize=1)
-def trainer_sprite():
+@lru_cache(maxsize=2)
+def trainer_sprite(height=252):
     with Image.open(ASSETS / "trainer.png") as source:
         sprite = source.convert("RGBA")
     # Ignore near-invisible edge noise when centering the full silhouette.
     bounds = sprite.getchannel("A").point(lambda p: p if p >= 8 else 0).getbbox()
-    return ImageOps.contain(sprite.crop(bounds), (172, 252), Image.Resampling.BOX)
+    return ImageOps.contain(sprite.crop(bounds), (height, height), Image.Resampling.BOX)
 
 
 def trainer_backdrop(a, x):
@@ -25,20 +25,22 @@ def trainer_backdrop(a, x):
     a.d.ellipse((x - 77, 401, x + 77, 421), a.track)
 
 
-def draw_profile_art(a, x):
+def draw_profile_art(a, x, *, bottom=414, height=252, backdrop=True):
     if a.c.get("profile_style") == "trainer":
-        art = trainer_sprite()
+        art = trainer_sprite(height)
         if a.c.get("layout") == "reverse":
             art = ImageOps.mirror(art)
-        position = (x - art.width // 2, 414 - art.height)
+        position = (x - art.width // 2, bottom - art.height)
         mask = art.getchannel("A")
-        trainer_backdrop(a, x)
+        if backdrop:
+            trainer_backdrop(a, x)
     else:
         art = ImageOps.fit(Image.open(ASSETS / "profile.png").convert("RGB"), (228, 228))
         mask = Image.new("L", art.size)
         ImageDraw.Draw(mask).rounded_rectangle((0, 0, 227, 227), 56, 255)
-        a.box(x - 118, 174, 236, 236, 60, a.accent)
-        position = (x - 114, 178)
+        center = bottom - height // 2 + 4
+        a.box(x - 118, center - 118, 236, 236, 60, a.accent)
+        position = (x - 114, center - 114)
     a.im.paste(art, position, mask)
     profile_foil(a, position, mask)
 
@@ -62,20 +64,7 @@ def profile(a):
     draw_profile_art(a, x)
     a.box(x - 210, 452, 420, 288, 32, a.panel)
     a.d.polygon([(x - 22, 454), (x, 430), (x + 22, 454)], a.panel)
-    for size in range(29, 15, -1):
-        lines = []
-        for paragraph in a.c.get("blurb", []):
-            line = ""
-            for word in paragraph.split():
-                if line and font(size).getlength(line + " " + word) > 360:
-                    lines.append(line)
-                    line = ""
-                line = (line + " " + word).strip()
-            lines.append(line)
-        if len(lines) * (size + 6) <= 248:
-            break
-    else:
-        raise ValueError("Shorten the blurb")
+    lines, size = wrap_blurb(a.c.get("blurb", []), 360, 248, 29)
     for i, line in enumerate(lines):
         a.text(
             x,
@@ -89,3 +78,19 @@ def profile(a):
         )
     a.text(x, 806, f"TRAINER SINCE  {a.s['since']}", 28, a.accent, True, "m")
     a.text(x, 847, a.s["generated_at"][:10] + "  ·  UTC", 23, a.dim, False, "m")
+
+
+def wrap_blurb(paragraphs, width, height, max_size, *, pixel=False, spacing=6):
+    for size in range(max_size, 15, -1):
+        lines = []
+        for paragraph in paragraphs:
+            line = ""
+            for word in paragraph.split():
+                if line and font(size, pixel=pixel).getlength(line + " " + word) > width:
+                    lines.append(line)
+                    line = ""
+                line = (line + " " + word).strip()
+            lines.append(line)
+        if len(lines) * (size + spacing) <= height:
+            return lines, size
+    raise ValueError("Shorten the blurb")
