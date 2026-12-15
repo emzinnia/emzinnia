@@ -38,7 +38,8 @@ def svg(card):
     return (
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900">'
         f"<title>GitHub Trainer Card</title>{metadata}<style>{styles}</style>"
-        f'<image width="1600" height="900" href="data:image/png;base64,{image}"/>'
+        '<image width="1600" height="900" image-rendering="pixelated" '
+        f'href="data:image/png;base64,{image}"/>'
         f"<g>{text}</g></svg>"
     )
 

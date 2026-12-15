@@ -87,6 +87,7 @@ class Card(unittest.TestCase):
                         ImageChops.difference(first, image).crop((650, 50, 750, 85)).getbbox()
                     )
                 doc = ElementTree.parse(out / (name + ".svg"))
+                self.assertEqual(doc.find("{*}image").get("image-rendering"), "pixelated")
                 self.assertIn("TypeScript", [e.text for e in doc.findall(".//{*}text")])
 
     def test_seasons(self):
