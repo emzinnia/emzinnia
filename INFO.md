@@ -8,7 +8,7 @@ uv run --locked src/main.py --preview
 uv run --locked src/editor.py
 ```
 
-Open [Trainer Card Studio](http://127.0.0.1:8765). Change the YAML, switch between the league and mirrored reverse layouts, and try each season. Layout and season controls override YAML when selected. Light preview changes the preview only. Download the validated YAML and replace `config.yaml` when ready. The editor never writes your changes automatically.
+Open [Trainer Card Studio](http://127.0.0.1:8765). Select a style to preview it, then click or tap the card to see the pixels at actual size. Style, layout and season controls override YAML when selected. Light preview changes the preview only. Download the validated YAML and replace `config.yaml` when ready. The editor never writes your changes automatically.
 
 The preview uses a fixed snapshot from `fixtures/stats.json`, including the language percentages. It writes only to `output/preview/`. Changing the account or language exclusions requires a live build for updated numbers. Preview and editor use supplied or previously cached sprites only.
 
@@ -22,22 +22,36 @@ The preview uses a fixed snapshot from `fixtures/stats.json`, including the lang
 
 ## Customize
 
+### Card styles
+
+Choose a `card_style` in `config.yaml` or compare the designs in the running editor. The [Trainer Card gallery](https://bulbapedia.bulbagarden.net/wiki/Trainer_Card_(game)#Gallery) inspired the handheld designs.
+
+| Card style | Appearance | Example |
+| --- | --- | --- |
+| [`sinnoh`](http://127.0.0.1:8765/?style=sinnoh&layout=reverse) | Blue frame, DPPt pixel lettering throughout, striped records and a separate badge case | [Dark preview](tests/sinnoh.png) |
+| [`hoenn`](http://127.0.0.1:8765/?style=hoenn&layout=reverse) | Mint stripes, pixel headings and scores, Source Sans labels and greeting | [Light preview](tests/hoenn.png) |
+| [`modern`](http://127.0.0.1:8765/?style=modern&layout=league) | Original rounded panels and Source Sans throughout | [Original preview](tests/league.png) |
+
+Without `card_style`, the renderer uses Modern. Set `layout: reverse` for a trainer on the right or `layout: league` for a trainer on the left. The handheld styles use their own palettes and keep the configurable stat icon colors. Their ID is your public GitHub account number. Older cached stats omit the ID until the next live build.
+
+### Trainer and party
+
 Set `profile_style: trainer` in `config.yaml` to show the [full-body trainer sprite](src/assets/trainer.png). Use a transparent PNG facing right. The reverse layout automatically flips it toward the team. Set `profile_style: portrait` or omit the setting to use the [original portrait](src/assets/profile.png).
 
 The supplied party comes from the original profile card. Choose one to six lowercase PokeAPI slugs. Use `{name: poochyena, shiny: true}` for a shiny variant. Live builds fetch additional sprites into `.sprites/`. You can also supply transparent PNGs in `fixtures/team/` named after the slug with an optional `-shiny` suffix.
 
-The dark palette uses six-digit hex colors in `theme`. Light mode uses a separate high-contrast palette. Set `season` to spring, summer, autumn, winter, none or auto. Auto follows northern hemisphere meteorological seasons using the snapshot month. Set `hologram.enabled` to false to turn off foil. Language bars scale to the leader by default. Turn off `languages.scale_bars` for a fixed 100% scale.
+The Modern dark palette uses six-digit hex colors in `theme`. Light mode uses a separate high-contrast palette. Set `season` to spring, summer, autumn, winter, none or auto. Auto follows northern hemisphere meteorological seasons using the snapshot month. Set `hologram.enabled` to false to turn off foil. Language bars scale to the leader by default. Turn off `languages.scale_bars` for a fixed 100% scale.
 
 ## How scoring works
 
 - Each calendar contribution earns one XP. Every 1,000 career contributions advances one level. The heatmap covers the latest 126 days, oldest at top left, with seven days per column. A streak can continue through yesterday until today ends.
-- Badges show completed steps of 50 stars, 100 calendar-year commit contributions and 25 merged pull requests. Stars cover owned repositories. Issues and pull requests are lifetime counts. The contribution total covers 365 UTC dates including today. Restricted contributions are never added separately to commits.
+- Badges show completed steps of 50 stars, 100 calendar-year commit contributions and 25 merged pull requests. Each category lights one gold star in the handheld header when it reaches its first step. Stars cover owned repositories. Issues and pull requests are lifetime counts. The contribution total covers 365 UTC dates including today. Restricted contributions are never added separately to commits.
 - Active projects are owned, non-fork, unarchived repositories pushed to in those 365 days. Favorite language approximates usage by weighting each repository’s primary language by your commit contributions over that period, across up to 100 repositories. It cannot measure individual lines edited.
 - Language bars instead measure current bytes in owned non-fork repositories. Exclusions apply before ranking and calculating percentages. Only the top five appear, so visible values can total less than 100%.
 
 ## Checks
 
-Run `uv run --locked python -m unittest`, `uv run --locked ruff check src tests` and `uv run --locked ruff format --check src tests`. Tests use fixed fixtures for both visual baselines so editing the active team does not change the expected images.
+Run `uv run --locked python -m unittest`, `uv run --locked ruff check src tests` and `uv run --locked ruff format --check src tests`. Tests use fixed fixtures for the visual baselines so editing the active team does not change the expected images.
 
 ## Font credits
 

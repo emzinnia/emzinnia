@@ -1,5 +1,6 @@
 """Loopback-only offline card editor. Changes are downloaded, never auto-saved."""
 
+import base64
 import json
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from io import BytesIO
@@ -22,7 +23,7 @@ class Editor(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def do_GET(self):
-        if self.path == "/":
+        if self.path.partition("?")[0] == "/":
             self.respond(
                 "text/html; charset=utf-8", Path(__file__).with_name("editor.html").read_bytes()
             )
@@ -43,17 +44,14 @@ class Editor(BaseHTTPRequestHandler):
                 raise ValueError("Use a config under 16 KB")
             request = json.loads(self.rfile.read(length))
             c = validate(yaml.safe_load(request["yaml"]))
-            if request["layout"]:
-                c["layout"] = request["layout"]
-            if request["season"]:
-                c["season"] = request["season"]
+            for key in ("layout", "season", "card_style"):
+                if request.get(key):
+                    c[key] = request[key]
             s = json.loads((ROOT / "fixtures/stats.json").read_text())
             sprites = PokemonFetcher().get_team_sprites(validate(c)["pokemon_team"], True)
             card = render(c, s, sprites, request["light"])
             data = BytesIO()
             card.paint(card.im).save(data, "PNG")
-            import base64
-
             self.respond(
                 "application/json",
                 json.dumps(

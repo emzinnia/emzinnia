@@ -29,4 +29,5 @@ Thumbs.db
 .sprites/
 output/live.json
 output/preview/
+output/playwright/
 .ruff_cache/

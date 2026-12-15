@@ -3,39 +3,80 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Trainer Card Studio</title>
+<link rel="icon" href="data:,">
 <style>
 *{box-sizing:border-box}body{background:#121420;color:#eef1ff;font:16px system-ui;margin:4vw;max-width:1700px}
 h1{letter-spacing:-.04em;margin:0}p{color:#acb8dc}main{display:grid;grid-template-columns:minmax(270px,26%) 1fr;gap:2rem}
 textarea,select,a{background:#202539;border:1px solid #445070;color:inherit;padding:.65rem;border-radius:10px}
 textarea{display:block;width:100%;height:65vh;resize:vertical;margin-top:12px;font:14px/1.55 monospace}
 nav{display:flex;flex-wrap:wrap;align-items:center;gap:1em;margin-bottom:1rem}
-a{background:#92bdff;color:#13182c;font-weight:700;text-decoration:none}img{width:100%}
+.designs{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 1rem;padding:0;border:0;min-width:0}
+.designs legend{margin-bottom:.5rem;padding:0}
+.designs span{display:block;background:#202539;border:1px solid #445070;padding:.55rem .9rem;border-radius:8px;cursor:pointer}
+.designs input{position:absolute;opacity:0;width:1px;height:1px}
+.designs input:checked+span{background:#cedfff;color:#13182c;border-color:#cedfff}
+.designs input:focus-visible+span{outline:3px solid #f5b95b;outline-offset:2px}
+.designs input:not(:checked)+span:hover{border-color:#92bdff}
+a{background:#92bdff;color:#13182c;font-weight:700;text-decoration:none}
+section{min-width:0}
+.preview{overflow:auto}.preview:has([aria-pressed=true]){max-height:78vh}
+#zoom{cursor:zoom-in;display:block;width:100%;background:transparent;color:inherit;border:0;padding:0}
+#zoom:focus-visible{outline:3px solid #f5b95b;outline-offset:-4px}
+#zoom[aria-pressed=true]{width:1600px;cursor:zoom-out}
+img{display:block;width:100%}
+#hint{display:block;color:#acb8dc;margin-top:.6rem}
 output{display:block;margin-top:1em;color:#ffb498;white-space:pre-wrap;overflow-wrap:anywhere}
-@media(max-width:850px){main{display:flex;flex-direction:column-reverse;gap:1em}textarea{height:40vh}nav{gap:.6em}}
+@media(max-width:850px){main{display:flex;flex-direction:column-reverse;gap:1em}textarea{height:40vh}nav{gap:.6em}.designs span{padding:.5rem;font-size:.9rem}}
+@media(max-width:360px){.designs{display:grid;grid-template-columns:1fr 1fr;text-align:center}.designs legend{text-align:left}}
 </style>
 <h1>Trainer Card Studio</h1>
 <p>Offline preview · Sample stats and local sprites only. Download your edits to keep them.</p>
 <main>
 <label>Card configuration<textarea id="source" spellcheck="false"></textarea></label>
 <section>
+<fieldset class="designs">
+<legend>Card style</legend>
+<label><input type="radio" name="design" value="" checked><span>From YAML</span></label>
+<label><input type="radio" name="design" value="sinnoh"><span>Sinnoh</span></label>
+<label><input type="radio" name="design" value="hoenn"><span>Hoenn</span></label>
+<label><input type="radio" name="design" value="modern"><span>Modern</span></label>
+</fieldset>
 <nav>
 <label>Layout <select id="layout"><option value="">From YAML</option><option>league</option><option>reverse</option></select></label>
 <label>Season <select id="season"><option value="">From YAML</option><option>auto</option><option>spring</option><option>summer</option><option>autumn</option><option>winter</option><option>none</option></select></label>
 <label><input type="checkbox" id="light"> Light preview</label>
 <a id="save" download="config.yaml" hidden>Download YAML</a>
 </nav>
-<img id="card" alt="Your trainer card preview">
+<div class="preview">
+<button id="zoom" type="button" aria-label="Actual size" aria-pressed="false" aria-describedby="hint">
+<img id="card" alt="Your trainer card preview" width="1600">
+</button>
+</div>
+<small id="hint">Select the card to inspect it at actual size.</small>
 <output id="error" role="status"></output>
 </section>
 </main>
 <script type="module">
 const byId=id=>document.getElementById(id)
 const source=byId('source'), save=byId('save'), error=byId('error')
+const zoom=byId('zoom')
+zoom.addEventListener('click',event=>{
+  const full=zoom.getAttribute('aria-pressed')!=='true'
+  const frame=zoom.parentElement
+  const bounds=zoom.getBoundingClientRect()
+  const x=event.detail?(event.clientX-bounds.left)/bounds.width:.5
+  const y=event.detail?(event.clientY-bounds.top)/bounds.height:.5
+  zoom.setAttribute('aria-pressed',String(full))
+  frame.scrollLeft=full?x*zoom.clientWidth-frame.clientWidth/2:0
+  frame.scrollTop=full?y*zoom.clientHeight-frame.clientHeight/2:0
+  byId('hint').textContent=full?'Scroll to pan. Select the card again to fit.':'Select the card to inspect it at actual size.'
+})
 let version=0, timer
 async function preview(id){
   try{
     const response=await fetch('/preview',{method:'POST',body:JSON.stringify({
-      yaml:source.value,layout:byId('layout').value,season:byId('season').value,light:byId('light').checked
+      yaml:source.value,card_style:document.querySelector('input[name=design]:checked').value,
+      layout:byId('layout').value,season:byId('season').value,light:byId('light').checked
     })})
     if(!response.ok) throw Error(await response.text())
     const result=await response.json()
@@ -47,12 +88,17 @@ async function preview(id){
   }catch(e){if(id===version)error.textContent=e.message}
 }
 source.value=await (await fetch('/config')).text()
+const params=new URLSearchParams(location.search)
+for(const radio of document.getElementsByName('design')){
+  if(radio.value===params.get('style'))radio.checked=true
+}
+if(['league','reverse'].includes(params.get('layout')))byId('layout').value=params.get('layout')
 byId('light').checked=matchMedia('(prefers-color-scheme: light)').matches
-document.addEventListener('input',()=>{
+document.addEventListener('input',event=>{
   save.hidden=true
   clearTimeout(timer)
   const id=++version
-  timer=setTimeout(()=>preview(id),220)
+  timer=setTimeout(()=>preview(id),event.target===source?220:0)
 })
 preview(version)
 </script>
