@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trainer Card Studio</title>
+<style>
+*{box-sizing:border-box}body{background:#121420;color:#eef1ff;font:16px system-ui;margin:4vw;max-width:1700px}
+h1{letter-spacing:-.04em;margin:0}p{color:#acb8dc}main{display:grid;grid-template-columns:minmax(270px,26%) 1fr;gap:2rem}
+textarea,select,a{background:#202539;border:1px solid #445070;color:inherit;padding:.65rem;border-radius:10px}
+textarea{display:block;width:100%;height:65vh;resize:vertical;margin-top:12px;font:14px/1.55 monospace}
+nav{display:flex;flex-wrap:wrap;align-items:center;gap:1em;margin-bottom:1rem}
+a{background:#92bdff;color:#13182c;font-weight:700;text-decoration:none}img{width:100%}
+output{display:block;margin-top:1em;color:#ffb498;white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:850px){main{display:flex;flex-direction:column-reverse;gap:1em}textarea{height:40vh}nav{gap:.6em}}
+</style>
+<h1>Trainer Card Studio</h1>
+<p>Offline preview · Sample stats and local sprites only. Download your edits to keep them.</p>
+<main>
+<label>Card configuration<textarea id="source" spellcheck="false"></textarea></label>
+<section>
+<nav>
+<label>Layout <select id="layout"><option value="">From YAML</option><option>league</option><option>reverse</option></select></label>
+<label>Season <select id="season"><option value="">From YAML</option><option>auto</option><option>spring</option><option>summer</option><option>autumn</option><option>winter</option><option>none</option></select></label>
+<label><input type="checkbox" id="light"> Light preview</label>
+<a id="save" download="config.yaml" hidden>Download YAML</a>
+</nav>
+<img id="card" alt="Your trainer card preview">
+<output id="error" role="status"></output>
+</section>
+</main>
+<script type="module">
+const byId=id=>document.getElementById(id)
+const source=byId('source'), save=byId('save'), error=byId('error')
+let version=0, timer
+async function preview(id){
+  try{
+    const response=await fetch('/preview',{method:'POST',body:JSON.stringify({
+      yaml:source.value,layout:byId('layout').value,season:byId('season').value,light:byId('light').checked
+    })})
+    if(!response.ok) throw Error(await response.text())
+    const result=await response.json()
+    if(id!==version)return
+    byId('card').src='data:image/png;base64,'+result.image
+    save.href='data:text/plain;charset=utf-8,'+encodeURIComponent(result.yaml)
+    save.hidden=false
+    error.textContent=''
+  }catch(e){if(id===version)error.textContent=e.message}
+}
+source.value=await (await fetch('/config')).text()
+byId('light').checked=matchMedia('(prefers-color-scheme: light)').matches
+document.addEventListener('input',()=>{
+  save.hidden=true
+  clearTimeout(timer)
+  const id=++version
+  timer=setTimeout(()=>preview(id),220)
+})
+preview(version)
+</script>
+</html>
