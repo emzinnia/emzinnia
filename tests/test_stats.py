@@ -35,6 +35,7 @@ class Stats(unittest.TestCase):
         now = datetime.now(UTC)
         viewer = {
             "login": "A",
+            "databaseId": 123456,
             "createdAt": now.isoformat(),
             "pullRequests": {"totalCount": 5},
             "issues": {"totalCount": 3},
@@ -73,6 +74,8 @@ class Stats(unittest.TestCase):
         )
         client.languages = Mock(return_value={"Python": 100})
         stats = client.get_all_stats()
+        self.assertEqual(stats["trainer_id"], 123456)
+        self.assertIn("databaseId", client.query.call_args_list[0].args[0])
         self.assertIn(f"{now.year}-01-01", client.query.call_args_list[0].args[0])
         self.assertEqual(
             [

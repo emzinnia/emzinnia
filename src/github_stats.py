@@ -89,7 +89,7 @@ class GitHubStats:
         year = today.year
         start = today - timedelta(days=364)
         viewer = self.query(f"""
-          login createdAt pullRequests {{ totalCount }} issues {{ totalCount }}
+          login databaseId createdAt pullRequests {{ totalCount }} issues {{ totalCount }}
           merged: pullRequests(states: MERGED) {{ totalCount }}
           current: contributionsCollection(from:"{year}-01-01T00:00:00Z",to:"{now.isoformat()}") {{
             totalCommitContributions
@@ -133,6 +133,7 @@ class GitHubStats:
         return {
             "generated_at": now.isoformat(),
             "since": since,
+            "trainer_id": viewer["databaseId"],
             "total_commits": commits,
             "total_stars": sum(r["stargazers_count"] for r in repos),
             "total_prs": viewer["pullRequests"]["totalCount"],
