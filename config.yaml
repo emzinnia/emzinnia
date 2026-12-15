@@ -50,5 +50,6 @@ blurb:
   - "when i'm not coding, i'm usually gaming, writing, or hanging out with friends"
   - "check out my most popular repos below"
   - "thanks for stopping by!"
-layout: league
+card_style: sinnoh
+layout: reverse
 season: auto
