@@ -25,3 +25,8 @@ env/
 # OS
 .DS_Store
 Thumbs.db
+
+.sprites/
+output/live.json
+output/preview/
+.ruff_cache/

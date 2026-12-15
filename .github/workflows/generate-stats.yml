@@ -25,6 +25,12 @@ jobs:
       - name: Set up Python
         run: uv python install 3.11
 
+      - uses: actions/cache@v4
+        with:
+          path: .sprites
+          key: sprites-v1-${{ hashFiles('config.yaml') }}
+          restore-keys: sprites-v1-
+
       - name: Generate stats card
         run: uv run src/main.py
         env:
