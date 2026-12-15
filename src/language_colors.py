@@ -562,4 +562,3 @@ GITHUB_LANGUAGE_COLORS: dict[str, str] = {
     "ZIL": "#dc75e5",
     "Zimpl": "#d67711",
 }
-

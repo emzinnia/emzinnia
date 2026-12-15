@@ -2,7 +2,7 @@
 name = "emzinnia"
 version = "0.1.0"
 description = "GitHub stats card generator featuring a Pokemon team."
-readme = "INFO.md"
+readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
   "pillow>=10.0.0",
@@ -11,4 +11,12 @@ dependencies = [
   "python-dotenv>=1.0.0",
 ]
 
+[dependency-groups]
+dev = [
+    "ruff>=0.17.7",
+]
 
+
+
+[tool.ruff]
+line-length = 100
