@@ -28,7 +28,7 @@ Choose a `card_style` in `config.yaml` or compare the designs in the running edi
 
 | Card style | Appearance | Example |
 | --- | --- | --- |
-| [`sinnoh`](http://127.0.0.1:8765/?style=sinnoh&layout=reverse) | Blue frame, DPPt pixel lettering throughout, striped records and a separate badge case | [Dark preview](tests/sinnoh.png) |
+| [`sinnoh`](http://127.0.0.1:8765/?style=sinnoh&layout=league) | Blue frame, DPPt pixel lettering throughout, striped records and a separate badge case | [Dark preview](output/stats.png) |
 | [`hoenn`](http://127.0.0.1:8765/?style=hoenn&layout=reverse) | Mint stripes, pixel headings and scores, Source Sans labels and greeting | [Light preview](tests/hoenn.png) |
 | [`modern`](http://127.0.0.1:8765/?style=modern&layout=league) | Original rounded panels and Source Sans throughout | [Original preview](tests/league.png) |
 

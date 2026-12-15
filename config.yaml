@@ -47,9 +47,9 @@ labels:
 
 blurb:
   - "welcome to my github!"
-  - "when i'm not coding, i'm usually gaming, writing, or hanging out with friends"
-  - "check out my most popular repos below"
+  - "when i'm not coding, i'm usually gaming, writing, or hanging out with friends."
+  - "check out my most popular repos below."
   - "thanks for stopping by!"
 card_style: sinnoh
-layout: reverse
+layout: league
 season: auto
