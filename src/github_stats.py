@@ -94,12 +94,6 @@ class GitHubStats:
           current: contributionsCollection(from:"{year}-01-01T00:00:00Z",to:"{now.isoformat()}") {{
             totalCommitContributions
           }}
-          recent: contributionsCollection(from:"{start}T00:00:00Z",to:"{now.isoformat()}") {{
-            commitContributionsByRepository(maxRepositories:100) {{
-              repository {{ primaryLanguage {{ name }} }}
-              contributions {{ totalCount }}
-            }}
-          }}
         """)
         if viewer["login"].casefold() != self.username.casefold():
             raise ValueError("Token owner differs from github_username")
@@ -118,11 +112,6 @@ class GitHubStats:
                         days[day["date"]] = day["contributionCount"]
             if previous == len(days):
                 raise ValueError(f"Missing contribution history for {y}")
-        favorites = Counter()
-        for item in viewer["recent"]["commitContributionsByRepository"]:
-            lang = item["repository"]["primaryLanguage"]
-            if lang:
-                favorites[lang["name"]] += item["contributions"]["totalCount"]
         repos = self.repositories()
         originals = [r for r in repos if not r["fork"]]
         counts = Counter()
@@ -143,7 +132,6 @@ class GitHubStats:
             "contributions": sum(v for d, v in days.items() if d >= str(start)),
             "streak": activity(days, today),
             "history": [days.get(str(today - timedelta(days=i)), 0) for i in reversed(range(126))],
-            "favorite": max(favorites, key=favorites.get, default="—"),
             "projects": sum(
                 not r["archived"] and bool(r["pushed_at"]) and r["pushed_at"][:10] >= str(start)
                 for r in originals

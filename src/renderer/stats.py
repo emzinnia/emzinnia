@@ -1,4 +1,6 @@
+from datetime import date, timedelta
 from math import cos, pi, sin
+from typing import NamedTuple
 
 from .layout import blend
 
@@ -7,6 +9,34 @@ MILESTONES = (
     ("total_commits", 100, "commits", "#69c798"),
     ("merged", 25, "merged", "#b68ff7"),
 )
+
+
+class BestDay(NamedTuple):
+    index: int | None
+    label: str
+    value: str
+
+
+def best_day(stats):
+    """Choose the latest top score from exactly the days shown on the card."""
+    days = stats["history"]
+    xp, index = max(((n, i) for i, n in enumerate(days)), default=(0, None))
+    if not xp:
+        return BestDay(None, "Best day", "0 XP")
+    last = date.fromisoformat(stats["generated_at"][:10])
+    day = last - timedelta(days=len(days) - 1 - index)
+    return BestDay(index, f"Best day · {day:%b} {day.day}", f"+{xp:,} XP")
+
+
+def record_color(a):
+    return "#924600" if a.light else "#ffda65"
+
+
+def sparkle(a, x, y):
+    """Four-point gold spark centered on the record cell."""
+    for row, span in enumerate((1, 1, 3, 7, 3, 1, 1)):
+        a.box(x - span, y - 7 + row * 2, span * 2, 2, 0, record_color(a))
+    a.box(x - 1, y - 1, 2, 2, 0, "#fffbe3")
 
 
 def stats(a):
@@ -63,8 +93,12 @@ def progression(a):
         a.text(cx + 32, 833, label, 21, a.dim)
     x += 505
     a.text(x, 688, "18 WEEKS", 23, a.dim, True)
+    record = best_day(s)
     for i, n in enumerate(s["history"]):
         col, row = divmod(i, 7)
+        if i == record.index:
+            sparkle(a, x + col * 16 + 6, 711 + row * 18 + 7)
+            continue
         a.box(
             x + col * 16,
             711 + row * 18,
@@ -77,9 +111,10 @@ def progression(a):
         [
             ("STREAK", str(s["streak"]) + " days"),
             ("ACTIVE PROJECTS", str(s["projects"])),
-            ("FAVORITE · 365D", s["favorite"]),
+            (record.label.upper(), record.value),
         ]
     ):
         a.text(x + 317, 677 + i * 65, label, 20, a.dim, True)
-        a.text(x + 317, 707 + i * 65, value, 28, a.fg, True, width=178)
+        color = record_color(a) if i == 2 and record.index is not None else a.fg
+        a.text(x + 317, 707 + i * 65, value, 28, color, True, width=178)
     a.ball(x + 524, 814, 23)

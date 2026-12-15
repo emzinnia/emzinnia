@@ -8,6 +8,7 @@ from config import ROOT, load_config
 from main import build
 from pokemon import PokemonFetcher
 from renderer import render
+from renderer.stats import best_day
 
 
 class Card(unittest.TestCase):
@@ -33,6 +34,34 @@ class Card(unittest.TestCase):
             values = [line[2] for line in card.lines]
             self.assertIn("LV. 01" if career == 999 else "LV. 02", values)
             self.assertIn(f"{1000 - career % 1000:,} XP to next level", values)
+
+    def test_best_day_boundaries(self):
+        stats = {"generated_at": "2025-01-01T00:00:00+00:00"}
+        self.assertEqual(
+            best_day(stats | {"history": [1234, 0, 1234, 5]}),
+            (2, "Best day · Dec 31", "+1,234 XP"),
+        )
+        self.assertEqual(best_day(stats | {"history": [1]}), (0, "Best day · Jan 1", "+1 XP"))
+        for days in ([], [0] * 126):
+            self.assertEqual(best_day(stats | {"history": days}), (None, "Best day", "0 XP"))
+
+    def test_best_day_matches_activity_grid(self):
+        # Older caches can still contain a favorite. Only the visible history matters.
+        stats = self.s | {"favorite": "Old value"}
+        for style in ("modern", "hoenn", "sinnoh"):
+            for light in (False, True):
+                with self.subTest(style=style, light=light):
+                    card = render(self.c | {"card_style": style}, stats, self.team, light)
+                    values = [line.value.lower() for line in card.lines]
+                    self.assertIn("best day · nov 12", values)
+                    self.assertIn("+211 xp", values)
+                    self.assertNotIn("old value", values)
+                    # Nov 12 is the second square in column 14 of this snapshot.
+                    if style == "modern":
+                        center = (card.right + 505 + 13 * 16 + 6, 711 + 18 + 7)
+                    else:
+                        center = (552 + 381 + 13 * 14, 539 + 13)
+                    self.assertEqual(card.im.getpixel(center), (255, 251, 227))
 
     def test_trainer_foil_follows_silhouette(self):
         from PIL import ImageChops

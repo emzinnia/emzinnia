@@ -57,7 +57,6 @@ class HandheldCard(unittest.TestCase):
     def test_legacy_cache_and_long_values(self):
         stats = self.stats | {
             "languages": [],
-            "favorite": "—",
             "total_commits": 987654321,
             "career": 999999,
         }

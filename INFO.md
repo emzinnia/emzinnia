@@ -48,8 +48,9 @@ The Modern dark palette uses six-digit hex colors in `theme`. Light mode uses a 
 
 - Each calendar contribution earns one XP. Every 1,000 career contributions advances one level. The heatmap covers the latest 126 days, oldest at top left, with seven days per column. A streak can continue through yesterday until today ends.
 - Badges show completed steps of 50 stars, 100 calendar-year commit contributions and 25 merged pull requests. Each category lights one gold star in the handheld header when it reaches its first step. Stars cover owned repositories. Issues and pull requests are lifetime counts. The contribution total covers 365 UTC dates including today. Restricted contributions are never added separately to commits.
-- Active projects are owned, non-fork, unarchived repositories pushed to in those 365 days. Favorite language approximates usage by weighting each repository’s primary language by your commit contributions over that period, across up to 100 repositories. It cannot measure individual lines edited.
-- Language bars instead measure current bytes in owned non-fork repositories. Exclusions apply before ranking and calculating percentages. Only the top five appear, so visible values can total less than 100%.
+- A gold spark marks the **Best day** on the 18-week grid. The card shows the date and XP earned on the day with the most contributions. Ties go to the most recent date. A quiet grid shows 0 XP without a date or spark.
+- Active projects are owned, non-fork, unarchived repositories pushed to in those 365 days.
+- Language bars measure current bytes in owned non-fork repositories. Exclusions apply before ranking and calculating percentages. Only the top five appear, so visible values can total less than 100%.
 
 ## Checks
 

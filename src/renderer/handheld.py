@@ -4,7 +4,7 @@ from .insignia import BALL, GEM, STAR, WINGS, emblem, mark
 from .language_colors import GITHUB_LANGUAGE_COLORS
 from .layout import blend
 from .profile import draw_profile_art, wrap_blurb
-from .stats import MILESTONES
+from .stats import MILESTONES, best_day, record_color, sparkle
 from .team import team
 from .typography import font
 
@@ -219,15 +219,19 @@ class Handheld:
         for div in (352, 650):
             a.box(x + div, 502, 3, 120, 0, self.line)
         a.text(x + 376, 522, "ACTIVITY · 18 WEEKS", 32, self.secondary, pixel=True)
+        record = best_day(s)
         for i, n in enumerate(s["history"]):
             col, row = divmod(i, 7)
+            if i == record.index:
+                sparkle(a, x + 381 + col * 14, 539 + row * 13)
+                continue
             tone = blend(self.paper, self.number, min(1, 0.42 + n * 0.06)) if n else self.line
             a.box(x + 376 + col * 14, 534 + row * 13, 11, 10, 0, tone)
         for i, (label, value) in enumerate(
             [
                 ("Streak", f"{s['streak']} days"),
                 ("Active projects", s["projects"]),
-                ("Favorite · 365d", s["favorite"]),
+                (record.label, record.value),
             ]
         ):
             y = 526 + i * 45
@@ -237,17 +241,17 @@ class Handheld:
                 label,
                 26 if self.hoenn else 32,
                 self.secondary,
-                width=165,
+                width=192,
                 pixel=not self.hoenn,
             )
             a.text(
                 x + 978,
                 y,
-                "-" if value == "—" else value,
+                value,
                 32,
-                self.ink,
+                record_color(a) if i == 2 and record.index is not None else self.ink,
                 align="r",
-                width=134,
+                width=104 if i == 2 else 134,
                 pixel=True,
             )
 

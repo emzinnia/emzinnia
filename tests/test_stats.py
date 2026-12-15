@@ -41,14 +41,6 @@ class Stats(unittest.TestCase):
             "issues": {"totalCount": 3},
             "merged": {"totalCount": 2},
             "current": {"totalCommitContributions": 7, "restrictedContributionsCount": 99},
-            "recent": {
-                "commitContributionsByRepository": [
-                    {
-                        "repository": {"primaryLanguage": {"name": "Python"}},
-                        "contributions": {"totalCount": 7},
-                    }
-                ]
-            },
         }
         calendar = {
             "contributionsCollection": {
@@ -76,6 +68,7 @@ class Stats(unittest.TestCase):
         stats = client.get_all_stats()
         self.assertEqual(stats["trainer_id"], 123456)
         self.assertIn("databaseId", client.query.call_args_list[0].args[0])
+        self.assertNotIn("commitContributionsByRepository", client.query.call_args_list[0].args[0])
         self.assertIn(f"{now.year}-01-01", client.query.call_args_list[0].args[0])
         self.assertEqual(
             [
@@ -85,13 +78,13 @@ class Stats(unittest.TestCase):
                     "career",
                     "streak",
                     "projects",
-                    "favorite",
                     "merged",
                     "total_stars",
                 )
             ],
-            [7, 9, 1, 1, "Python", 2, 3],
+            [7, 9, 1, 1, 2, 3],
         )
+        self.assertEqual(stats["languages"], [("Python", 100.0)])
         client.repositories.assert_called_once()
         client.languages.assert_called_once()
 
