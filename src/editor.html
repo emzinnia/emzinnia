@@ -59,7 +59,13 @@ output{display:block;margin-top:1em;color:#ffb498;white-space:pre-wrap;overflow-
 <script type="module">
 const byId=id=>document.getElementById(id)
 const source=byId('source'), save=byId('save'), error=byId('error')
-const zoom=byId('zoom')
+const zoom=byId('zoom'), card=byId('card')
+// Keep enlarged pixels sharp without dropping thin letters in small previews.
+function updatePixels(){
+  card.style.imageRendering=card.clientWidth*devicePixelRatio>=card.naturalWidth?'pixelated':'auto'
+}
+card.addEventListener('load',updatePixels)
+window.addEventListener('resize',updatePixels)
 zoom.addEventListener('click',event=>{
   const full=zoom.getAttribute('aria-pressed')!=='true'
   const frame=zoom.parentElement
@@ -67,6 +73,7 @@ zoom.addEventListener('click',event=>{
   const x=event.detail?(event.clientX-bounds.left)/bounds.width:.5
   const y=event.detail?(event.clientY-bounds.top)/bounds.height:.5
   zoom.setAttribute('aria-pressed',String(full))
+  updatePixels()
   frame.scrollLeft=full?x*zoom.clientWidth-frame.clientWidth/2:0
   frame.scrollTop=full?y*zoom.clientHeight-frame.clientHeight/2:0
   byId('hint').textContent=full?'Scroll to pan. Select the card again to fit.':'Select the card to inspect it at actual size.'
@@ -81,7 +88,7 @@ async function preview(id){
     if(!response.ok) throw Error(await response.text())
     const result=await response.json()
     if(id!==version)return
-    byId('card').src='data:image/png;base64,'+result.image
+    card.src='data:image/png;base64,'+result.image
     save.href='data:text/plain;charset=utf-8,'+encodeURIComponent(result.yaml)
     save.hidden=false
     error.textContent=''
