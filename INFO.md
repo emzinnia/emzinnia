@@ -1,5 +1,9 @@
 # GitHub Trainer Card
 
+The [profile](README.md) uses the Sinnoh design with the trainer on the left (`layout: league`). All six Pokémon share the same 2× pixel scale, including Mega Diancie. Open the full-size card to see the mountain trail [by day](output/stats-light.png) or [at night](output/stats.png).
+
+## Preview locally
+
 Use Python 3.11 or later and uv. From the repository root, run the following commands to preview the supplied team without GitHub credentials.
 
 ```sh
@@ -18,7 +22,7 @@ The preview uses a fixed snapshot from `fixtures/stats.json`, including the lang
 - The signed-in account must match `github_username`. The card includes aggregate data from accessible private repositories. Review the generated artifacts before sharing.
 - Use `--config path/to/card.yaml` to try another configuration. Use `--cache` to reuse a matching live snapshot. The cache key includes account and language exclusions.
 - Each build produces dark and light PNG, animated PNG and standalone SVG files. Open an SVG directly to select text. The README respects system color and reduced-motion preferences. The static dark PNG is the fallback.
-- The daily workflow reads the repository secret `ACCESS_TOKEN` for statistics and uses the workflow token to commit outputs. Failed API requests or rendering errors stop generation before replacing the previous cards.
+- The [Generate Stats Card workflow](.github/workflows/generate-stats.yml) runs daily. It reads the repository secret `ACCESS_TOKEN` for statistics and uses the workflow token to commit outputs. To refresh the card after a change, choose **Actions → Generate Stats Card → Run workflow** on the default branch. The workflow checks the code and visual baselines before generating all six files. Failed API requests or rendering errors leave the previous cards in place.
 
 ## Customize
 
@@ -40,7 +44,9 @@ Set `profile_style: trainer` in `config.yaml` to show the [full-body trainer spr
 
 The supplied party comes from the original profile card. Choose one to six lowercase PokeAPI slugs. Use `{name: poochyena, shiny: true}` for a shiny variant. Live builds fetch additional sprites into `.sprites/`. You can also supply transparent PNGs in `fixtures/team/` named after the slug with an optional `-shiny` suffix.
 
-The card trims transparent padding and draws each Pokémon at 2× when it fits, then tries its native size. Sprites taller than 144 pixels or too wide for the party shrink to fit. The foil moves behind the team so each Pokémon keeps its original colors.
+The renderer trims transparent padding and doubles each pixel when there’s room. Sinnoh and Hoenn reserve 224 pixels of sprite height plus 8 pixels for the hop. Mega Diancie’s 110 × 109 sprite becomes 220 × 218, keeping the same pixel size as the rest of the party. Modern has a 144-pixel height limit, so she stays at her native size there.
+
+Wide sprites can use spare space between teammates. If doubling would crowd the party, the renderer tries native size before shrinking oversized artwork. Scaling uses nearest-neighbor sampling, and the foil moves behind the team to preserve the sprites’ colors.
 
 The party stands on a mountain trail by day in light mode and under a crescent moon in dark mode. Set `season` to `spring` for blossoms, `summer` for fireflies, `autumn` for falling leaves or `winter` for snow. The default `auto` follows northern hemisphere meteorological seasons using the snapshot month. Use `none` for a plain field. Set `hologram.enabled` to false to turn off the foil independently.
 
