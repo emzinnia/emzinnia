@@ -38,3 +38,7 @@ The dark palette uses six-digit hex colors in `theme`. Light mode uses a separat
 ## Checks
 
 Run `uv run --locked python -m unittest`, `uv run --locked ruff check src tests` and `uv run --locked ruff format --check src tests`. Tests use fixed fixtures for both visual baselines so editing the active team does not change the expected images.
+
+## Font credits
+
+The pixel typeface is [Pokemon DPPt](https://fontstruct.com/fontstructions/show/1951915) by aztecwarrior28, licensed under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). The [font](src/assets/fonts/pokemon-dppt.ttf) and [original notice](src/assets/fonts/license_pokemon-dppt.txt) are unchanged from the [archived distribution](https://github.com/pagefaultgames/pokerogue/tree/fe7fe845/public/fonts). SVGs that use the font embed its attribution.

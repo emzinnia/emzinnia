@@ -5,7 +5,18 @@ from html import escape
 from io import BytesIO
 
 from .card import render
-from .typography import ASSETS
+from .typography import ASSETS, PIXEL_FONT, Line
+
+
+def svg_text(line: Line):
+    family = "DPPt" if line.pixel else "Source"
+    weight = 700 if line.bold and not line.pixel else 400
+    shadow = f' style="text-shadow:3px 3px {line.shadow}"' if line.shadow else ""
+    return (
+        f'<text x="{line.x}" y="{line.y}" font-family="{family},sans-serif" '
+        f'font-size="{line.size}" font-weight="{weight}" fill="{line.color}"{shadow}>'
+        f"{escape(line.value)}</text>"
+    )
 
 
 def svg(card):
@@ -13,14 +24,23 @@ def svg(card):
     card.im.save(buffer, "PNG")
     image = b64encode(buffer.getvalue()).decode()
     styles = ""
-    for weight, face in [(400, "Regular"), (700, "Bold")]:
-        data = b64encode((ASSETS / f"SourceSans3-{face}.otf").read_bytes()).decode()
-        styles += f"@font-face{{font-family:Source;font-weight:{weight};src:url(data:font/otf;base64,{data})}}"
-    text = "".join(
-        f'<text x="{x}" y="{y}" font-size="{size}" font-weight="{700 if bold else 400}" fill="{color}">{escape(value)}</text>'
-        for x, y, value, size, color, bold in card.lines
+    metadata = ""
+    for bold, face in [(False, "Regular"), (True, "Bold")]:
+        if any(not line.pixel and line.bold == bold for line in card.lines):
+            data = b64encode((ASSETS / f"SourceSans3-{face}.otf").read_bytes()).decode()
+            styles += f"@font-face{{font-family:Source;font-weight:{700 if bold else 400};src:url(data:font/otf;base64,{data})}}"
+    if any(line.pixel for line in card.lines):
+        data = b64encode(PIXEL_FONT.read_bytes()).decode()
+        styles += f"@font-face{{font-family:DPPt;src:url(data:font/ttf;base64,{data})}}"
+        notice = PIXEL_FONT.with_name("license_pokemon-dppt.txt").read_text(encoding="utf-8-sig")
+        metadata = f"<metadata>{escape(notice.strip())}</metadata>"
+    text = "".join(svg_text(line) for line in card.lines)
+    return (
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900">'
+        f"<title>GitHub Trainer Card</title>{metadata}<style>{styles}</style>"
+        f'<image width="1600" height="900" href="data:image/png;base64,{image}"/>'
+        f"<g>{text}</g></svg>"
     )
-    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900"><title>GitHub Trainer Card</title><style>{styles}</style><image width="1600" height="900" href="data:image/png;base64,{image}"/><g font-family="Source,sans-serif">{text}</g></svg>'
 
 
 def animation(c, s, sprites, light, path):
