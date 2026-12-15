@@ -31,8 +31,14 @@ jobs:
           key: sprites-v1-${{ hashFiles('config.yaml') }}
           restore-keys: sprites-v1-
 
+      - name: Check code and visual baselines
+        run: |
+          uv run --locked ruff check src tests
+          uv run --locked ruff format --check src tests
+          uv run --locked python -m unittest
+
       - name: Generate stats card
-        run: uv run src/main.py
+        run: uv run --locked src/main.py
         env:
           GITHUB_ACCESS_TOKEN: ${{ secrets.ACCESS_TOKEN }}
 
@@ -40,7 +46,7 @@ jobs:
         uses: stefanzweifel/git-auto-commit-action@v5
         with:
           commit_message: "chore: update stats card [skip ci]"
-          file_pattern: output/stats.png
+          file_pattern: "output/stats*.png output/stats*.svg"
           commit_user_name: "GitHub Actions Bot"
           commit_user_email: "actions@github.com"
           commit_author: "GitHub Actions Bot <actions@github.com>"

@@ -12,7 +12,7 @@ from renderer import render
 
 class Card(unittest.TestCase):
     def setUp(self):
-        self.c = load_config()
+        self.c = load_config(ROOT / "fixtures/config.yaml")
         self.s = json.loads((ROOT / "fixtures/stats.json").read_text())
         self.team = PokemonFetcher().get_team_sprites(self.c["pokemon_team"], True)
 
@@ -68,3 +68,36 @@ class Card(unittest.TestCase):
             ),
             5,
         )
+
+    def test_visual_baselines(self):
+        from PIL import Image, ImageChops, ImageStat
+
+        for light, name in [(False, "league"), (True, "reverse")]:
+            card = render(self.c | {"layout": name}, self.s, self.team, light)
+            actual = card.paint(card.im).resize((800, 450))
+            with Image.open(ROOT / "tests" / (name + ".png")) as expected:
+                diff = ImageChops.difference(expected, actual)
+                for x in range(0, 800, 100):
+                    for y in range(0, 450, 90):
+                        with self.subTest(name=name, x=x, y=y):
+                            self.assertLess(
+                                max(ImageStat.Stat(diff.crop((x, y, x + 100, y + 90))).mean), 3
+                            )
+
+    def test_cached_sprite(self):
+        from pokemon import sprite
+
+        with (
+            TemporaryDirectory() as tmp,
+            patch("pokemon.ROOT", Path(tmp)),
+            patch("pokemon.fetch") as request,
+        ):
+            request.return_value.json.return_value = {
+                "sprites": {
+                    "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/example.png"
+                }
+            }
+            request.return_value.content = (ROOT / "fixtures/team/croagunk.png").read_bytes()
+            first = sprite("example")
+            self.assertEqual(first.tobytes(), sprite("example", True).tobytes())
+            self.assertEqual(request.call_count, 2)

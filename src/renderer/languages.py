@@ -1,5 +1,4 @@
-from language_colors import GITHUB_LANGUAGE_COLORS
-
+from .language_colors import GITHUB_LANGUAGE_COLORS
 from .layout import blend
 
 

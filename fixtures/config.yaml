@@ -1,0 +1,53 @@
+github_username: "emzinnia"
+display_name: "EMZINNIA"
+
+pokemon_team:
+  - croagunk
+  - scyther
+  - munchlax
+  - yanma
+  - name: poochyena
+    shiny: true
+  - diancie-mega
+
+theme:
+  background: "#1a1b27"
+  text: "#c0caf5"
+  accent: "#7aa2f7"
+  secondary: "#8792bf"
+  star_color: "#e0af68"
+  commit_color: "#9ece6a"
+  pr_color: "#bb9af7"
+  issue_color: "#f7768e"
+  contribution_color: "#7dcfff"
+  header_box: "#24283b"
+  team_box: "#24283b"
+  language_bar_border: "#ffffff"
+
+excluded_languages:
+  - "CSS"
+  - "Javascript"
+  - "HTML"
+  - "ColdFusion"
+
+languages:
+  scale_bars: true
+  gradient: false
+  border: false
+
+hologram:
+  enabled: true
+  opacity: 0.15
+  apply_to_profile: true
+
+labels:
+  stats: "stats"
+  languages: "languages"
+
+blurb:
+  - "welcome to my github!"
+  - "when i'm not coding, i'm usually gaming, writing, or hanging out with friends"
+  - "check out my most popular repos below"
+  - "thanks for stopping by!"
+layout: league
+season: auto
