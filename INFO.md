@@ -1,0 +1,38 @@
+# GitHub Trainer Card
+
+Use Python 3.11 or later and uv. From the repository root, run the following commands to preview the supplied team without GitHub credentials.
+
+```sh
+uv sync --locked
+uv run --locked src/main.py --preview
+uv run --locked src/editor.py
+```
+
+Open [Trainer Card Studio](http://127.0.0.1:8765). Change the YAML, switch between the league and mirrored reverse layouts, and try each season. Layout and season controls override YAML when selected. Light preview changes the preview only. Download the validated YAML and replace `config.yaml` when ready. The editor never writes your changes automatically.
+
+The preview uses a fixed snapshot from `fixtures/stats.json`, including the language percentages. It writes only to `output/preview/`. Changing the account or language exclusions requires a live build for updated numbers. Preview and editor use supplied or previously cached sprites only.
+
+## Generate your card
+
+- Run `uv run --locked src/main.py --gh` with a signed-in GitHub CLI, or set `GITHUB_ACCESS_TOKEN` in your environment or local `.env` and run `uv run --locked src/main.py`.
+- The signed-in account must match `github_username`. The card includes aggregate data from accessible private repositories. Review the generated artifacts before sharing.
+- Use `--config path/to/card.yaml` to try another configuration. Use `--cache` to reuse a matching live snapshot. The cache key includes account and language exclusions.
+- Each build produces dark and light PNG, animated PNG and standalone SVG files. Open an SVG directly to select text. The README respects system color and reduced-motion preferences. The static dark PNG is the fallback.
+- The daily workflow reads the repository secret `ACCESS_TOKEN` for statistics and uses the workflow token to commit outputs. Failed API requests or rendering errors stop generation before replacing the previous cards.
+
+## Customize
+
+The supplied party comes from the original profile card. Choose one to six lowercase PokeAPI slugs. Use `{name: poochyena, shiny: true}` for a shiny variant. Live builds fetch additional sprites into `.sprites/`. You can also supply transparent PNGs in `fixtures/team/` named after the slug with an optional `-shiny` suffix. Replace `src/assets/profile.png` to change the portrait.
+
+The dark palette uses six-digit hex colors in `theme`. Light mode uses a separate high-contrast palette. Set `season` to spring, summer, autumn, winter, none or auto. Auto follows northern hemisphere meteorological seasons using the snapshot month. Set `hologram.enabled` to false to turn off foil. Language bars scale to the leader by default. Turn off `languages.scale_bars` for a fixed 100% scale.
+
+## How scoring works
+
+- Each calendar contribution earns one XP. Every 1,000 career contributions advances one level. The heatmap covers the latest 126 days, oldest at top left, with seven days per column. A streak can continue through yesterday until today ends.
+- Badges show completed steps of 50 stars, 100 calendar-year commit contributions and 25 merged pull requests. Stars cover owned repositories. Issues and pull requests are lifetime counts. The contribution total covers 365 UTC dates including today. Restricted contributions are never added separately to commits.
+- Active projects are owned, non-fork, unarchived repositories pushed to in those 365 days. Favorite language approximates usage by weighting each repository’s primary language by your commit contributions over that period, across up to 100 repositories. It cannot measure individual lines edited.
+- Language bars instead measure current bytes in owned non-fork repositories. Exclusions apply before ranking and calculating percentages. Only the top five appear, so visible values can total less than 100%.
+
+## Checks
+
+Run `uv run --locked python -m unittest`, `uv run --locked ruff check src tests` and `uv run --locked ruff format --check src tests`. Tests use fixed fixtures for both visual baselines so editing the active team does not change the expected images.
